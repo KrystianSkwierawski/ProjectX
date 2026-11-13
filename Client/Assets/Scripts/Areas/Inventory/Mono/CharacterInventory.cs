@@ -1025,6 +1025,10 @@ namespace Assets.Scripts.Areas.Inventory.Mono
             {
                 gearItem = new AmmoUsableItem(item, playerSessionId, OwnerClientId);
             }
+            else if (item.Type.IsTool())
+            {
+                gearItem = new ToolUsableItem(item, playerSessionId, OwnerClientId);
+            }
             else if (item.Type.IsWeapon())
             {
                 gearItem = new WeaponUsableItem(item, playerSessionId, OwnerClientId);
@@ -1100,6 +1104,7 @@ namespace Assets.Scripts.Areas.Inventory.Mono
             {
                 InventoryItemEnum.StrengthPotion => new StrengthPotionUsableItem(item, playerSessionId, OwnerClientId, this),
                 InventoryItemEnum.SpeedPotion => new SpeedPotionUsableItem(item, playerSessionId, OwnerClientId, this),
+                _ when item.Type.IsGatheringPotion() => new GatheringPotionUsableItem(item, playerSessionId, OwnerClientId, this),
                 InventoryItemEnum.Currency => new CurrencyUsableItem(item, playerSessionId, OwnerClientId),
                 _ => null
             };
@@ -1142,6 +1147,7 @@ namespace Assets.Scripts.Areas.Inventory.Mono
             {
                 InventoryItemEnum.StrengthPotion => StrengthPotionUsableItem.ApplyBuff,
                 InventoryItemEnum.SpeedPotion => SpeedPotionUsableItem.ApplyBuff,
+                _ when type.IsGatheringPotion() => (character, active) => GatheringPotionUsableItem.ApplyBuff(character, type, active),
                 _ => null
             };
 

@@ -31,6 +31,10 @@ namespace Assets.Scripts.Areas.Shared.UI
         {
             ConfigureSlot(InventoryItemEnum.StrengthPotion);
             ConfigureSlot(InventoryItemEnum.SpeedPotion);
+            ConfigureSlot(InventoryItemEnum.FishingPotion);
+            ConfigureSlot(InventoryItemEnum.HerbalismPotion);
+            ConfigureSlot(InventoryItemEnum.LumberjackPotion);
+            ConfigureSlot(InventoryItemEnum.MiningPotion);
         }
 
         public void ShowOrRefresh(InventoryItemEnum type, float remainingSeconds)

@@ -10,6 +10,14 @@ using Assets.Scripts.Areas.Inventory.Subscriptions;
 const ulong clientId = 7;
 var cases = new (InventoryItemEnum Type, Func<InventoryItemDto, AbstractGearUsableItem> Create)[]
 {
+    (InventoryItemEnum.BasicFishingRod, item => new ToolUsableItem(item, "test-session", clientId)),
+    (InventoryItemEnum.FineFishingRod, item => new ToolUsableItem(item, "test-session", clientId)),
+    (InventoryItemEnum.BasicSickle, item => new ToolUsableItem(item, "test-session", clientId)),
+    (InventoryItemEnum.FineSickle, item => new ToolUsableItem(item, "test-session", clientId)),
+    (InventoryItemEnum.BasicAxe, item => new ToolUsableItem(item, "test-session", clientId)),
+    (InventoryItemEnum.FineAxe, item => new ToolUsableItem(item, "test-session", clientId)),
+    (InventoryItemEnum.BasicPickaxe, item => new ToolUsableItem(item, "test-session", clientId)),
+    (InventoryItemEnum.FinePickaxe, item => new ToolUsableItem(item, "test-session", clientId)),
     (InventoryItemEnum.IronHelmet, item => new HelmetUsableItem(item, "test-session", clientId)),
     (InventoryItemEnum.IronChest, item => new ChestUsableItem(item, "test-session", clientId)),
     (InventoryItemEnum.IronBoots, item => new BootsUsableItem(item, "test-session", clientId)),
@@ -35,6 +43,13 @@ foreach (var test in cases)
     Check(request.Request.HealthOperationId.HasValue
         && request.Request.HealthOperationId != Guid.Empty, "Gear persistence has a receipt identifier");
     Check(Equipment(live) == before, "Pending gear must not affect combat state");
+    if (test.Type.IsTool())
+    {
+        var update = request.Request.CharacterUpdate;
+        Check(update.MaxHealth == 100 && update.Strength == 0 && update.Dexterity == 0
+            && update.Intellect == 0 && update.Armor == 0 && update.Speed == 0,
+            "Profession tools must not alter combat stats");
+    }
     request.OnRejected?.Invoke();
     Check(Equipment(live) == before, "Rejected ownership must leave state unchanged");
 
@@ -136,6 +151,14 @@ TradeQuestRegression.Run();
 
 var scoreCases = new (InventoryItemEnum Type, int Score)[]
 {
+    (InventoryItemEnum.BasicFishingRod, 10),
+    (InventoryItemEnum.FineFishingRod, 30),
+    (InventoryItemEnum.BasicSickle, 10),
+    (InventoryItemEnum.FineSickle, 30),
+    (InventoryItemEnum.BasicAxe, 10),
+    (InventoryItemEnum.FineAxe, 30),
+    (InventoryItemEnum.BasicPickaxe, 10),
+    (InventoryItemEnum.FinePickaxe, 30),
     (InventoryItemEnum.IronHelmet, 20),
     (InventoryItemEnum.ScoutHelmet, 18),
     (InventoryItemEnum.IronChest, 40),
@@ -193,7 +216,8 @@ static CharacterDto NewCharacter() => new()
 
 static string Equipment(CharacterDto value) =>
     $"{value.MaxHealth}/{value.Strength}/{value.Dexterity}/{value.Speed}/{value.Intellect}/{value.Armor}/" +
-    $"{value.HelmetType}/{value.ChestType}/{value.BootsType}/{value.WeaponType}/{value.AmmoType}/{value.AmmoCount}";
+    $"{value.HelmetType}/{value.ChestType}/{value.BootsType}/{value.WeaponType}/{value.AmmoType}/{value.AmmoCount}/" +
+    $"{value.FishingToolType}/{value.HerbalismToolType}/{value.LumberjackToolType}/{value.MiningToolType}";
 
 static void Check(bool condition, string message)
 {

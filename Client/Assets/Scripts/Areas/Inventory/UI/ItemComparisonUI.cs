@@ -65,6 +65,10 @@ namespace Assets.Scripts.Areas.Inventory.UI
                 InventoryItemEnum.BootsTemplate => character.BootsType,
                 InventoryItemEnum.WeaponTemplate => character.WeaponType,
                 InventoryItemEnum.AmmoTemplate when character.AmmoCount > 0 => character.AmmoType,
+                InventoryItemEnum.FishingToolTemplate => character.FishingToolType,
+                InventoryItemEnum.HerbalismToolTemplate => character.HerbalismToolType,
+                InventoryItemEnum.LumberjackToolTemplate => character.LumberjackToolType,
+                InventoryItemEnum.MiningToolTemplate => character.MiningToolType,
                 _ => InventoryItemEnum.None,
             };
 

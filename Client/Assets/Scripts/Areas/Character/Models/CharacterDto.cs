@@ -43,11 +43,51 @@ namespace Assets.Scripts.Areas.Character.Models
 
         public InventoryItemEnum AmmoType { get; set; }
 
+        public InventoryItemEnum FishingToolType { get; set; } = InventoryItemEnum.FishingToolTemplate;
+
+        public InventoryItemEnum HerbalismToolType { get; set; } = InventoryItemEnum.HerbalismToolTemplate;
+
+        public InventoryItemEnum LumberjackToolType { get; set; } = InventoryItemEnum.LumberjackToolTemplate;
+
+        public InventoryItemEnum MiningToolType { get; set; } = InventoryItemEnum.MiningToolTemplate;
+
         public int AmmoCount { get; set; }
 
         public int EffectiveStrength => Strength + StrengthBuff;
 
         public int EffectiveSpeed => Speed + SpeedBuff;
+
+        public short Fishing => FishingToolType.IsTool()
+            ? FishingToolType.GetInventoryItemParametersAttribute().Fishing
+            : (short)0;
+
+        public short FishingBuff { get; set; }
+
+        public int EffectiveFishing => Fishing + FishingBuff;
+
+        public short Herbalism => HerbalismToolType.IsTool()
+            ? HerbalismToolType.GetInventoryItemParametersAttribute().Herbalism
+            : (short)0;
+
+        public short HerbalismBuff { get; set; }
+
+        public int EffectiveHerbalism => Herbalism + HerbalismBuff;
+
+        public short Lumberjack => LumberjackToolType.IsTool()
+            ? LumberjackToolType.GetInventoryItemParametersAttribute().Lumberjack
+            : (short)0;
+
+        public short LumberjackBuff { get; set; }
+
+        public int EffectiveLumberjack => Lumberjack + LumberjackBuff;
+
+        public short Mining => MiningToolType.IsTool()
+            ? MiningToolType.GetInventoryItemParametersAttribute().Mining
+            : (short)0;
+
+        public short MiningBuff { get; set; }
+
+        public int EffectiveMining => Mining + MiningBuff;
 
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
@@ -115,6 +155,22 @@ namespace Assets.Scripts.Areas.Character.Models
                 serializer.SerializeValue(ref ammoCount);
                 AmmoCount = ammoCount;
 
+                int fishingTool = default;
+                serializer.SerializeValue(ref fishingTool);
+                FishingToolType = (InventoryItemEnum)fishingTool;
+
+                int herbalismTool = default;
+                serializer.SerializeValue(ref herbalismTool);
+                HerbalismToolType = (InventoryItemEnum)herbalismTool;
+
+                int lumberjackTool = default;
+                serializer.SerializeValue(ref lumberjackTool);
+                LumberjackToolType = (InventoryItemEnum)lumberjackTool;
+
+                int miningTool = default;
+                serializer.SerializeValue(ref miningTool);
+                MiningToolType = (InventoryItemEnum)miningTool;
+
                 // Read Levels dictionary
                 int count = default;
                 serializer.SerializeValue(ref count);
@@ -181,6 +237,18 @@ namespace Assets.Scripts.Areas.Character.Models
 
                 int ammoCount = AmmoCount;
                 serializer.SerializeValue(ref ammoCount);
+
+                int fishingTool = (int)FishingToolType;
+                serializer.SerializeValue(ref fishingTool);
+
+                int herbalismTool = (int)HerbalismToolType;
+                serializer.SerializeValue(ref herbalismTool);
+
+                int lumberjackTool = (int)LumberjackToolType;
+                serializer.SerializeValue(ref lumberjackTool);
+
+                int miningTool = (int)MiningToolType;
+                serializer.SerializeValue(ref miningTool);
 
                 // Write Levels dictionary
                 int count = Levels != null ? Levels.Count : 0;

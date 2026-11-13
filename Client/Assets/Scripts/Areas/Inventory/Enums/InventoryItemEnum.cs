@@ -70,6 +70,10 @@ namespace Assets.Scripts.Areas.Inventory.Enums
         CalendulaSeed = 512,
         Raspberry = 513,
         RaspberrySeed = 514,
+        FishingPotion = 515,
+        HerbalismPotion = 516,
+        LumberjackPotion = 517,
+        MiningPotion = 518,
 
         #endregion
 
@@ -154,6 +158,39 @@ namespace Assets.Scripts.Areas.Inventory.Enums
         [ItemRarity(ItemRarityEnum.Rare)]
         BalancedSword = 1026,
 
+        FishingToolTemplate = 1027,
+        HerbalismToolTemplate = 1028,
+        LumberjackToolTemplate = 1029,
+        MiningToolTemplate = 1030,
+
+        [InventoryItemParameters(Fishing = 10)]
+        BasicFishingRod = 1031,
+
+        [InventoryItemParameters(Fishing = 30)]
+        [ItemRarity(ItemRarityEnum.Rare)]
+        FineFishingRod = 1032,
+
+        [InventoryItemParameters(Herbalism = 10)]
+        BasicSickle = 1033,
+
+        [InventoryItemParameters(Herbalism = 30)]
+        [ItemRarity(ItemRarityEnum.Rare)]
+        FineSickle = 1034,
+
+        [InventoryItemParameters(Lumberjack = 10)]
+        BasicAxe = 1035,
+
+        [InventoryItemParameters(Lumberjack = 30)]
+        [ItemRarity(ItemRarityEnum.Rare)]
+        FineAxe = 1036,
+
+        [InventoryItemParameters(Mining = 10)]
+        BasicPickaxe = 1037,
+
+        [InventoryItemParameters(Mining = 30)]
+        [ItemRarity(ItemRarityEnum.Rare)]
+        FinePickaxe = 1038,
+
         #endregion
     }
 
@@ -167,7 +204,11 @@ namespace Assets.Scripts.Areas.Inventory.Enums
         }
 
         public static bool IsActionBarItem(this InventoryItemEnum value) => value.IsGear()
-            || value is InventoryItemEnum.Currency or InventoryItemEnum.HealthPotion or InventoryItemEnum.StrengthPotion or InventoryItemEnum.SpeedPotion;
+            || value is InventoryItemEnum.Currency or InventoryItemEnum.HealthPotion or InventoryItemEnum.StrengthPotion or InventoryItemEnum.SpeedPotion
+            || value.IsGatheringPotion();
+
+        public static bool IsGatheringPotion(this InventoryItemEnum value) =>
+            value is InventoryItemEnum.FishingPotion or InventoryItemEnum.HerbalismPotion or InventoryItemEnum.LumberjackPotion or InventoryItemEnum.MiningPotion;
 
         public static InventoryItemParametersAttribute GetInventoryItemParametersAttribute(this InventoryItemEnum value)
         {
@@ -222,7 +263,13 @@ namespace Assets.Scripts.Areas.Inventory.Enums
             or InventoryItemEnum.AmmoFeather2
             or InventoryItemEnum.AmmoFeather3;
 
-        public static bool IsGear(this InventoryItemEnum value) => value.IsWeapon() || value.IsArmor() || value.IsAmmo();
+        public static bool IsTool(this InventoryItemEnum value) => value
+            is InventoryItemEnum.BasicFishingRod or InventoryItemEnum.FineFishingRod
+            or InventoryItemEnum.BasicSickle or InventoryItemEnum.FineSickle
+            or InventoryItemEnum.BasicAxe or InventoryItemEnum.FineAxe
+            or InventoryItemEnum.BasicPickaxe or InventoryItemEnum.FinePickaxe;
+
+        public static bool IsGear(this InventoryItemEnum value) => value.IsWeapon() || value.IsArmor() || value.IsAmmo() || value.IsTool();
 
         public static int? GetGearScore(this InventoryItemEnum value)
         {
@@ -232,6 +279,11 @@ namespace Assets.Scripts.Areas.Inventory.Enums
             }
 
             var parameters = value.GetInventoryItemParametersAttribute();
+
+            if (value.IsTool())
+            {
+                return parameters.Fishing + parameters.Herbalism + parameters.Lumberjack + parameters.Mining;
+            }
 
             // Informational heuristic: movement speed uses a ten-to-one scale against other bonuses.
             var score = parameters.MaxHealth + parameters.Strength + parameters.Dexterity
@@ -245,6 +297,10 @@ namespace Assets.Scripts.Areas.Inventory.Enums
             InventoryItemEnum.IronHelmet or InventoryItemEnum.ScoutHelmet => InventoryItemEnum.HelmetTemplate,
             InventoryItemEnum.IronChest or InventoryItemEnum.GuardChest => InventoryItemEnum.ChestTemplate,
             InventoryItemEnum.IronBoots or InventoryItemEnum.TrailBoots => InventoryItemEnum.BootsTemplate,
+            InventoryItemEnum.BasicFishingRod or InventoryItemEnum.FineFishingRod => InventoryItemEnum.FishingToolTemplate,
+            InventoryItemEnum.BasicSickle or InventoryItemEnum.FineSickle => InventoryItemEnum.HerbalismToolTemplate,
+            InventoryItemEnum.BasicAxe or InventoryItemEnum.FineAxe => InventoryItemEnum.LumberjackToolTemplate,
+            InventoryItemEnum.BasicPickaxe or InventoryItemEnum.FinePickaxe => InventoryItemEnum.MiningToolTemplate,
             _ when value.IsWeapon() => InventoryItemEnum.WeaponTemplate,
             _ when value.IsAmmo() => InventoryItemEnum.AmmoTemplate,
             _ => InventoryItemEnum.None,

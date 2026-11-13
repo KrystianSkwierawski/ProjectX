@@ -45,6 +45,10 @@ namespace Assets.Scripts.Areas.Shared.Mono
             { InventoryItemEnum.HealthPotion, 1 },
             { InventoryItemEnum.StrengthPotion, 1 },
             { InventoryItemEnum.SpeedPotion, 1 },
+            { InventoryItemEnum.FishingPotion, 5 },
+            { InventoryItemEnum.HerbalismPotion, 5 },
+            { InventoryItemEnum.LumberjackPotion, 5 },
+            { InventoryItemEnum.MiningPotion, 5 },
 
             { InventoryItemEnum.IronHelmet, 1 },
             { InventoryItemEnum.IronChest, 1 },
@@ -57,6 +61,15 @@ namespace Assets.Scripts.Areas.Shared.Mono
             { InventoryItemEnum.GuardChest, 1 },
             { InventoryItemEnum.TrailBoots, 1 },
             { InventoryItemEnum.BalancedSword, 1 },
+
+            { InventoryItemEnum.BasicFishingRod, 1 },
+            { InventoryItemEnum.FineFishingRod, 1 },
+            { InventoryItemEnum.BasicSickle, 1 },
+            { InventoryItemEnum.FineSickle, 1 },
+            { InventoryItemEnum.BasicAxe, 1 },
+            { InventoryItemEnum.FineAxe, 1 },
+            { InventoryItemEnum.BasicPickaxe, 1 },
+            { InventoryItemEnum.FinePickaxe, 1 },
 
             { InventoryItemEnum.AmmoArrow1, 1 },
             { InventoryItemEnum.AmmoArrow2, 1 },

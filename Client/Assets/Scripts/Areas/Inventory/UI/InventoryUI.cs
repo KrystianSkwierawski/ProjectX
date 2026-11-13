@@ -651,7 +651,8 @@ namespace Assets.Scripts.Areas.Inventory.UI
                 return;
             }
 
-            if (targetGearSlot != null && item != null && item.Type.IsGear())
+            if (targetGearSlot != null && item != null && item.Type.IsGear()
+                && item.Type.GetGearSlot() == targetGearSlot.TemplateType)
             {
                 UseItem(item, UsableItemFromEnum.Inventory);
 
@@ -942,7 +943,7 @@ namespace Assets.Scripts.Areas.Inventory.UI
                 sb.AppendLine();
             }
 
-            if (parameters != null || item.Type is InventoryItemEnum.StrengthPotion or InventoryItemEnum.SpeedPotion)
+            if (parameters != null || item.Type is InventoryItemEnum.StrengthPotion or InventoryItemEnum.SpeedPotion or InventoryItemEnum.FishingPotion or InventoryItemEnum.HerbalismPotion or InventoryItemEnum.LumberjackPotion or InventoryItemEnum.MiningPotion)
             {
                 sb.AppendLine();
             }
@@ -957,6 +958,10 @@ namespace Assets.Scripts.Areas.Inventory.UI
                 AppendStat(sb, TranslateKeyEnum.Speed, parameters.Speed, equipped?.Speed);
                 AppendStat(sb, TranslateKeyEnum.Intellect, parameters.Intellect, equipped?.Intellect);
                 AppendStat(sb, TranslateKeyEnum.Armor, parameters.Armor, equipped?.Armor);
+                AppendStat(sb, TranslateKeyEnum.StatFishing, parameters.Fishing, equipped?.Fishing);
+                AppendStat(sb, TranslateKeyEnum.StatHerbalism, parameters.Herbalism, equipped?.Herbalism);
+                AppendStat(sb, TranslateKeyEnum.StatLumberjack, parameters.Lumberjack, equipped?.Lumberjack);
+                AppendStat(sb, TranslateKeyEnum.StatMining, parameters.Mining, equipped?.Mining);
             }
 
             if (item.Type == InventoryItemEnum.StrengthPotion)
@@ -969,9 +974,23 @@ namespace Assets.Scripts.Areas.Inventory.UI
                 sb.AppendLine($"{TranslateManager.Instance.GetByKey(TranslateKeyEnum.Speed)}: {SpeedPotionUsableItem.Bonus}");
             }
 
+            var professionStat = item.Type switch
+            {
+                InventoryItemEnum.FishingPotion => TranslateKeyEnum.StatFishing,
+                InventoryItemEnum.HerbalismPotion => TranslateKeyEnum.StatHerbalism,
+                InventoryItemEnum.LumberjackPotion => TranslateKeyEnum.StatLumberjack,
+                InventoryItemEnum.MiningPotion => TranslateKeyEnum.StatMining,
+                _ => (TranslateKeyEnum?)null,
+            };
+
+            if (professionStat.HasValue)
+            {
+                sb.AppendLine($"{TranslateManager.Instance.GetByKey(professionStat.Value)}: {GatheringPotionUsableItem.Bonus}");
+            }
+
             if (item.Type is not InventoryItemEnum.Currency and not InventoryItemEnum.Xp)
             {
-                if (parameters == null && item.Type is not InventoryItemEnum.StrengthPotion and not InventoryItemEnum.SpeedPotion)
+                if (parameters == null && item.Type is not InventoryItemEnum.StrengthPotion and not InventoryItemEnum.SpeedPotion && !professionStat.HasValue)
                 {
                     sb.AppendLine();
                 }
@@ -982,7 +1001,7 @@ namespace Assets.Scripts.Areas.Inventory.UI
             return sb.ToString();
         }
 
-        private static void AppendStat(StringBuilder text, TranslateKeyEnum key, int value, int? equipped)
+        private static void AppendStat(StringBuilder text, TranslateKeyEnum key, int value, int? equipped, string suffix = "")
         {
             if (value == 0 && equipped.GetValueOrDefault() == 0)
             {
@@ -991,10 +1010,10 @@ namespace Assets.Scripts.Areas.Inventory.UI
 
             var delta = equipped.HasValue ? value - equipped.Value : 0;
             var difference = delta == 0 ? string.Empty
-                : delta > 0 ? $" <color=#65D98A>(+{delta})</color>"
-                : $" <color=#FF7474>({delta})</color>";
+                : delta > 0 ? $" <color=#65D98A>(+{delta}{suffix})</color>"
+                : $" <color=#FF7474>({delta}{suffix})</color>";
 
-            text.AppendLine($"{TranslateManager.Instance.GetByKey(key)}: {value}{difference}");
+            text.AppendLine($"{TranslateManager.Instance.GetByKey(key)}: {value}{suffix}{difference}");
         }
 
         public void UpdateLoot(InventoryItemDto[] items, ulong clientId)

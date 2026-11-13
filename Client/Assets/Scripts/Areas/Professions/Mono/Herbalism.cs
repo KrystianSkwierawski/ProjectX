@@ -1,4 +1,5 @@
 using Assets.Scripts.Areas.Shared.Extensions;
+using Assets.Scripts.Areas.Inventory.Enums;
 using Assets.Scripts.Areas.Character.Mono;
 using System.Collections.Generic;
 using Assets.Scripts.Areas.Character;
@@ -30,6 +31,16 @@ namespace Assets.Scripts.Areas.Professions.Mono
         };
 
         private const float _maxDistance = 2f;
+        private const float BaseDuration = 2f;
+        private readonly GatheringCast _serverCast = new GatheringCast();
+        private InventoryItemEnum _castingTool;
+        private bool _awaitingStart;
+        private uint _castRequest;
+
+        private Assets.Scripts.Areas.Character.Models.CharacterDto Character =>
+            UserManager.Instance.Characters.TryGetValue(OwnerClientId, out var character) ? character : null;
+
+        private bool HasRequiredTool() => GatheringTools.Require(Character, ExperienceTypeEnum.Herbalism, IsOwner);
 
         private Color _originalBarColor;
         private bool _isCasting = false;
@@ -53,6 +64,15 @@ namespace Assets.Scripts.Areas.Professions.Mono
 
         private void Update()
         {
+            if (IsServer && _serverCast.Active
+                && (!_serverCast.IsValid(transform, Character, ExperienceTypeEnum.Herbalism, _maxDistance)
+                    || !DungeonTravel.CanInteract(OwnerClientId)))
+            {
+                Debug.Log($"[Herbalism] Gathering cancelled: target, movement or equipped tool changed; owner={OwnerClientId}.");
+                _serverCast.Cancel();
+                GatheringRejectedClientRpc(!GatheringTools.Matches(GatheringTools.GetTool(Character, ExperienceTypeEnum.Herbalism), ExperienceTypeEnum.Herbalism), OwnerClientId.ToClientRpcParams());
+            }
+
             if (IsOwner && !GetComponent<DungeonTravel>().IsTransitioning)
             {
                 //CheckSfx();
@@ -71,7 +91,14 @@ namespace Assets.Scripts.Areas.Professions.Mono
                 return;
             }
 
-            if (_target == null || !_target.activeInHierarchy || _thirdPersonController.Input.Move != Vector2.zero || _thirdPersonController.Input.Jump)
+            if (!GatheringTools.Matches(GatheringTools.GetTool(Character, ExperienceTypeEnum.Herbalism), ExperienceTypeEnum.Herbalism))
+            {
+                GatheringTools.ShowFailure(ExperienceTypeEnum.Herbalism);
+                InterruptCast();
+                return;
+            }
+
+            if (GatheringTools.GetTool(Character, ExperienceTypeEnum.Herbalism) != _castingTool || _target == null || !_target.activeInHierarchy || _thirdPersonController.Input.Move != Vector2.zero || _thirdPersonController.Input.Jump)
             {
                 InterruptCast();
                 return;
@@ -83,6 +110,11 @@ namespace Assets.Scripts.Areas.Professions.Mono
             {
                 Debug.Log($"[{GetType().Name}] Interrupted: facing outside {TransformExtensions.MaxFacingAngle} degrees; owner={OwnerClientId}, target={_target.name}.");
                 InterruptCast();
+                return;
+            }
+
+            if (_awaitingStart)
+            {
                 return;
             }
 
@@ -125,7 +157,7 @@ namespace Assets.Scripts.Areas.Professions.Mono
 
             CursorUI.Instance.ShowPointer();
 
-            if (mouse.rightButton.wasPressedThisFrame && HasRequiredLevel(hit.transform.gameObject.name))
+            if (mouse.rightButton.wasPressedThisFrame && HasRequiredTool() && HasRequiredLevel(hit.transform.gameObject.name))
             {
                 _target = hit.transform.gameObject;
                 StartHerbalism();
@@ -153,6 +185,10 @@ namespace Assets.Scripts.Areas.Professions.Mono
 
         private void StartHerbalism()
         {
+            _castingTool = GatheringTools.GetTool(Character, ExperienceTypeEnum.Herbalism);
+            _castingTime = GatheringTools.Duration(BaseDuration, GatheringTools.GetStat(Character, ExperienceTypeEnum.Herbalism));
+            _awaitingStart = true;
+
             _originalBarColor = PlayerUI.Instance.CastProgressBar.color;
             _isCasting = true;
             GetComponent<DuckActionPresentation>()?.RequestWork(DuckActionEnum.Herbalism, true, _target);
@@ -162,10 +198,15 @@ namespace Assets.Scripts.Areas.Professions.Mono
             PlayerUI.Instance.UpdateCastBar(_castingTimer / _castingTime);
 
             _thirdPersonController.LockCameraToTarget(_target.transform, -15f);
+            BeginGatheringServerRpc((NetworkObjectReference)_target.GetComponent<NetworkObject>(), ++_castRequest);
         }
 
         private void StopHerbalism()
         {
+            CancelGatheringServerRpc();
+            _awaitingStart = false;
+            _castRequest++;
+
             _target = null;
             _isCasting = false;
             GetComponent<DuckActionPresentation>()?.RequestWork(DuckActionEnum.Herbalism, false, null);
@@ -185,6 +226,10 @@ namespace Assets.Scripts.Areas.Professions.Mono
 
         private void InterruptCast()
         {
+            CancelGatheringServerRpc();
+            _awaitingStart = false;
+            _castRequest++;
+
             _thirdPersonController.UnlockCamera();
             _target = null;
             _isCasting = false;
@@ -198,19 +243,81 @@ namespace Assets.Scripts.Areas.Professions.Mono
         }
 
         [ServerRpc]
+        private void BeginGatheringServerRpc(NetworkObjectReference targetReference, uint request)
+        {
+            _serverCast.Cancel();
+
+            if (!IsSpawned || !DungeonTravel.CanInteract(OwnerClientId)
+                || !targetReference.TryGet(out var target) || !ValidTarget(target)
+                || !GatheringTools.Require(Character, ExperienceTypeEnum.Herbalism, false) || !HasRequiredLevel(target.gameObject.name))
+            {
+                Debug.LogWarning($"[Herbalism] Gathering begin rejected; owner={OwnerClientId}.");
+                GatheringRejectedClientRpc(!GatheringTools.Matches(GatheringTools.GetTool(Character, ExperienceTypeEnum.Herbalism), ExperienceTypeEnum.Herbalism), OwnerClientId.ToClientRpcParams());
+
+                return;
+            }
+
+            var duration = _serverCast.Begin(target, transform, Character, ExperienceTypeEnum.Herbalism, BaseDuration, out var stat);
+
+            GatheringStartedClientRpc(request, duration, OwnerClientId.ToClientRpcParams());
+            Debug.Log($"[Herbalism] Gathering started; owner={OwnerClientId}, target={target.NetworkObjectId}, stat={stat}, duration={duration:F2}s.");
+        }
+
+        private bool ValidTarget(NetworkObject target) => target != null && target.IsSpawned
+            && target.gameObject.activeInHierarchy && target.CompareTag("Herbalism")
+            && _requiredLevels.ContainsKey(target.gameObject.name)
+            && DungeonWorldObject.SameInstance(gameObject, target.gameObject)
+            && Vector3.Distance(transform.position, target.transform.position) <= _maxDistance;
+
+        [ServerRpc]
+        private void CancelGatheringServerRpc()
+        {
+            _serverCast.Cancel();
+        }
+
+        [ClientRpc]
+        private void GatheringStartedClientRpc(uint request, float duration, ClientRpcParams rpcParams = default)
+        {
+            if (_isCasting && request == _castRequest)
+            {
+                _castingTime = duration;
+                _awaitingStart = false;
+                _castingTimer = 0f;
+            }
+        }
+
+        [ClientRpc]
+        private void GatheringRejectedClientRpc(bool toolMissing, ClientRpcParams rpcParams = default)
+        {
+            if (_isCasting)
+            {
+                InterruptCast();
+            }
+
+            if (toolMissing)
+            {
+                GatheringTools.ShowFailure(ExperienceTypeEnum.Herbalism);
+            }
+        }
+
+        [ServerRpc]
         private void ProcessServerRpc(NetworkObjectReference networkObjectRef)
         {
-            // TODO: validation
+            // Completion consumes a server timing claim before any rewards.
             if (DungeonTravel.CanInteract(OwnerClientId)
                 && networkObjectRef.TryGet(out NetworkObject networkObject)
-                && DungeonWorldObject.SameInstance(gameObject, networkObject.gameObject)
-                && HasRequiredLevel(networkObject.gameObject.name))
+                && ValidTarget(networkObject)
+                && GatheringTools.Require(Character, ExperienceTypeEnum.Herbalism, false)
+                && HasRequiredLevel(networkObject.gameObject.name)
+                && _serverCast.Complete(networkObject, transform, Character, ExperienceTypeEnum.Herbalism, _maxDistance))
             {
                 if (!transform.IsFacingTarget(networkObject.transform))
                 {
                     Debug.LogWarning($"[{GetType().Name}] Harvest rejected: facing outside {TransformExtensions.MaxFacingAngle} degrees; owner={OwnerClientId}, target={networkObject.NetworkObjectId}.");
                     return;
                 }
+
+                Debug.Log($"[Herbalism] Gathering completed; owner={OwnerClientId}, target={networkObject.NetworkObjectId}.");
 
                 var gameObject = networkObject.gameObject;
 
@@ -235,6 +342,24 @@ namespace Assets.Scripts.Areas.Professions.Mono
 
                 ReleasePoolSubscription.Instance.Invoke(gameObject.GetInstanceID().ToString(), new ReleasePoolSubscriptionEvent());
             }
+            else
+            {
+                _serverCast.Cancel();
+                Debug.LogWarning($"[Herbalism] Gathering completion rejected: target, tool or timing invalid; owner={OwnerClientId}.");
+                if (!GatheringTools.Matches(GatheringTools.GetTool(Character, ExperienceTypeEnum.Herbalism), ExperienceTypeEnum.Herbalism))
+                {
+                    GatheringRejectedClientRpc(true, OwnerClientId.ToClientRpcParams());
+                }
+            }
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            _serverCast.Cancel();
+            _isCasting = false;
+            _awaitingStart = false;
+            _castRequest++;
+            base.OnNetworkDespawn();
         }
 
         private bool HasRequiredLevel(string objectName)

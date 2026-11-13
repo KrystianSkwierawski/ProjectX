@@ -58,7 +58,9 @@ namespace Assets.Scripts.Areas.Shared.UI
 
         private static bool IsLinkable(InventoryItemEnum item) =>
             item is not (InventoryItemEnum.None or InventoryItemEnum.HelmetTemplate or InventoryItemEnum.ChestTemplate
-                or InventoryItemEnum.BootsTemplate or InventoryItemEnum.WeaponTemplate or InventoryItemEnum.AmmoTemplate)
+                or InventoryItemEnum.BootsTemplate or InventoryItemEnum.WeaponTemplate or InventoryItemEnum.AmmoTemplate
+                or InventoryItemEnum.FishingToolTemplate or InventoryItemEnum.HerbalismToolTemplate
+                or InventoryItemEnum.LumberjackToolTemplate or InventoryItemEnum.MiningToolTemplate)
             && Enum.IsDefined(typeof(InventoryItemEnum), item);
     }
 }

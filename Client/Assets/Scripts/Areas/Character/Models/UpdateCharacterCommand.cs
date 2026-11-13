@@ -1,4 +1,4 @@
-﻿using Assets.Scripts.Areas.Inventory.Enums;
+using Assets.Scripts.Areas.Inventory.Enums;
 
 namespace Assets.Scripts.Areas.Character.Models
 {
@@ -27,6 +27,14 @@ namespace Assets.Scripts.Areas.Character.Models
         public InventoryItemEnum? WeaponType { get; set; }
 
         public InventoryItemEnum? AmmoType { get; set; }
+
+        public InventoryItemEnum? FishingToolType { get; set; }
+
+        public InventoryItemEnum? HerbalismToolType { get; set; }
+
+        public InventoryItemEnum? LumberjackToolType { get; set; }
+
+        public InventoryItemEnum? MiningToolType { get; set; }
 
         public int? AmmoCount { get; set; }
     }

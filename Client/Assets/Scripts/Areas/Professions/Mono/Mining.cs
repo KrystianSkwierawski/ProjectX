@@ -1,4 +1,5 @@
 using Assets.Scripts.Areas.Shared.Extensions;
+using Assets.Scripts.Areas.Inventory.Enums;
 using System.Collections.Generic;
 using Assets.Scripts.Areas.Character;
 using Assets.Scripts.Areas.Character.Enums;
@@ -28,6 +29,16 @@ namespace Assets.Scripts.Areas.Professions.Mono
         };
 
         private const float _maxDistance = 2f;
+        private const float BaseDuration = 3f;
+        private readonly GatheringCast _serverCast = new GatheringCast();
+        private InventoryItemEnum _castingTool;
+        private bool _awaitingStart;
+        private uint _castRequest;
+
+        private Assets.Scripts.Areas.Character.Models.CharacterDto Character =>
+            UserManager.Instance.Characters.TryGetValue(OwnerClientId, out var character) ? character : null;
+
+        private bool HasRequiredTool() => GatheringTools.Require(Character, ExperienceTypeEnum.Mining, IsOwner);
 
         private GameObject _picaxe;
 
@@ -72,6 +83,15 @@ namespace Assets.Scripts.Areas.Professions.Mono
 
         private void Update()
         {
+            if (IsServer && _serverCast.Active
+                && (!_serverCast.IsValid(transform, Character, ExperienceTypeEnum.Mining, _maxDistance)
+                    || !DungeonTravel.CanInteract(OwnerClientId)))
+            {
+                Debug.Log($"[Mining] Gathering cancelled: target, movement or equipped tool changed; owner={OwnerClientId}.");
+                _serverCast.Cancel();
+                GatheringRejectedClientRpc(!GatheringTools.Matches(GatheringTools.GetTool(Character, ExperienceTypeEnum.Mining), ExperienceTypeEnum.Mining), OwnerClientId.ToClientRpcParams());
+            }
+
             if (IsOwner && !GetComponent<DungeonTravel>().IsTransitioning)
             {
                 CheckSfx();
@@ -91,7 +111,14 @@ namespace Assets.Scripts.Areas.Professions.Mono
                 return;
             }
 
-            if (_target == null || !_target.activeInHierarchy || _thirdPersonController.Input.Move != Vector2.zero || _thirdPersonController.Input.Jump)
+            if (!GatheringTools.Matches(GatheringTools.GetTool(Character, ExperienceTypeEnum.Mining), ExperienceTypeEnum.Mining))
+            {
+                GatheringTools.ShowFailure(ExperienceTypeEnum.Mining);
+                InterruptCast();
+                return;
+            }
+
+            if (GatheringTools.GetTool(Character, ExperienceTypeEnum.Mining) != _castingTool || _target == null || !_target.activeInHierarchy || _thirdPersonController.Input.Move != Vector2.zero || _thirdPersonController.Input.Jump)
             {
                 InterruptCast();
                 return;
@@ -103,6 +130,11 @@ namespace Assets.Scripts.Areas.Professions.Mono
             {
                 Debug.Log($"[{GetType().Name}] Interrupted: facing outside {TransformExtensions.MaxFacingAngle} degrees; owner={OwnerClientId}, target={_target.name}.");
                 InterruptCast();
+                return;
+            }
+
+            if (_awaitingStart)
+            {
                 return;
             }
 
@@ -162,7 +194,7 @@ namespace Assets.Scripts.Areas.Professions.Mono
 
             CursorUI.Instance.ShowPointer();
 
-            if (mouse.rightButton.wasPressedThisFrame && HasRequiredLevel(hit.transform.gameObject.name))
+            if (mouse.rightButton.wasPressedThisFrame && HasRequiredTool() && HasRequiredLevel(hit.transform.gameObject.name))
             {
                 _target = hit.transform.gameObject;
                 StartMining();
@@ -190,6 +222,10 @@ namespace Assets.Scripts.Areas.Professions.Mono
 
         private void StartMining()
         {
+            _castingTool = GatheringTools.GetTool(Character, ExperienceTypeEnum.Mining);
+            _castingTime = GatheringTools.Duration(BaseDuration, GatheringTools.GetStat(Character, ExperienceTypeEnum.Mining));
+            _awaitingStart = true;
+
             SetActiveServerRpc(true);
 
             _originalBarColor = PlayerUI.Instance.CastProgressBar.color;
@@ -200,10 +236,15 @@ namespace Assets.Scripts.Areas.Professions.Mono
             PlayerUI.Instance.UpdateCastBar(_castingTimer / _castingTime);
 
             _thirdPersonController.LockCameraToTarget(_target.transform, 0f);
+            BeginGatheringServerRpc((NetworkObjectReference)_target.GetComponent<NetworkObject>(), ++_castRequest);
         }
 
         private void StopMining()
         {
+            CancelGatheringServerRpc();
+            _awaitingStart = false;
+            _castRequest++;
+
             SetActiveServerRpc(false);
 
             _target = null;
@@ -224,6 +265,10 @@ namespace Assets.Scripts.Areas.Professions.Mono
 
         private void InterruptCast()
         {
+            CancelGatheringServerRpc();
+            _awaitingStart = false;
+            _castRequest++;
+
             _thirdPersonController.UnlockCamera();
             _target = null;
             _isCasting = false;
@@ -245,19 +290,81 @@ namespace Assets.Scripts.Areas.Professions.Mono
         }
 
         [ServerRpc]
+        private void BeginGatheringServerRpc(NetworkObjectReference targetReference, uint request)
+        {
+            _serverCast.Cancel();
+
+            if (!IsSpawned || !DungeonTravel.CanInteract(OwnerClientId)
+                || !targetReference.TryGet(out var target) || !ValidTarget(target)
+                || !GatheringTools.Require(Character, ExperienceTypeEnum.Mining, false) || !HasRequiredLevel(target.gameObject.name))
+            {
+                Debug.LogWarning($"[Mining] Gathering begin rejected; owner={OwnerClientId}.");
+                GatheringRejectedClientRpc(!GatheringTools.Matches(GatheringTools.GetTool(Character, ExperienceTypeEnum.Mining), ExperienceTypeEnum.Mining), OwnerClientId.ToClientRpcParams());
+
+                return;
+            }
+
+            var duration = _serverCast.Begin(target, transform, Character, ExperienceTypeEnum.Mining, BaseDuration, out var stat);
+
+            GatheringStartedClientRpc(request, duration, OwnerClientId.ToClientRpcParams());
+            Debug.Log($"[Mining] Gathering started; owner={OwnerClientId}, target={target.NetworkObjectId}, stat={stat}, duration={duration:F2}s.");
+        }
+
+        private bool ValidTarget(NetworkObject target) => target != null && target.IsSpawned
+            && target.gameObject.activeInHierarchy && target.CompareTag("Rock")
+            && _requiredLevels.ContainsKey(target.gameObject.name)
+            && DungeonWorldObject.SameInstance(gameObject, target.gameObject)
+            && Vector3.Distance(transform.position, target.transform.position) <= _maxDistance;
+
+        [ServerRpc]
+        private void CancelGatheringServerRpc()
+        {
+            _serverCast.Cancel();
+        }
+
+        [ClientRpc]
+        private void GatheringStartedClientRpc(uint request, float duration, ClientRpcParams rpcParams = default)
+        {
+            if (_isCasting && request == _castRequest)
+            {
+                _castingTime = duration;
+                _awaitingStart = false;
+                _castingTimer = 0f;
+            }
+        }
+
+        [ClientRpc]
+        private void GatheringRejectedClientRpc(bool toolMissing, ClientRpcParams rpcParams = default)
+        {
+            if (_isCasting)
+            {
+                InterruptCast();
+            }
+
+            if (toolMissing)
+            {
+                GatheringTools.ShowFailure(ExperienceTypeEnum.Mining);
+            }
+        }
+
+        [ServerRpc]
         private void ProcessServerRpc(NetworkObjectReference networkObjectRef)
         {
-            // TODO: validation position, distance, etc
+            // Completion consumes a server timing claim before any rewards.
             if (DungeonTravel.CanInteract(OwnerClientId)
                 && networkObjectRef.TryGet(out NetworkObject networkObject)
-                && DungeonWorldObject.SameInstance(gameObject, networkObject.gameObject)
-                && HasRequiredLevel(networkObject.gameObject.name))
+                && ValidTarget(networkObject)
+                && GatheringTools.Require(Character, ExperienceTypeEnum.Mining, false)
+                && HasRequiredLevel(networkObject.gameObject.name)
+                && _serverCast.Complete(networkObject, transform, Character, ExperienceTypeEnum.Mining, _maxDistance))
             {
                 if (!transform.IsFacingTarget(networkObject.transform))
                 {
                     Debug.LogWarning($"[{GetType().Name}] Harvest rejected: facing outside {TransformExtensions.MaxFacingAngle} degrees; owner={OwnerClientId}, target={networkObject.NetworkObjectId}.");
                     return;
                 }
+
+                Debug.Log($"[Mining] Gathering completed; owner={OwnerClientId}, target={networkObject.NetworkObjectId}.");
 
                 var gameObject = networkObject.gameObject;
                 var playerSessionId = UserManager.Instance.GetPlayerSessionId(OwnerClientId);
@@ -276,6 +383,15 @@ namespace Assets.Scripts.Areas.Professions.Mono
 
                 ReleasePoolSubscription.Instance.Invoke(gameObject.GetInstanceID().ToString(), new ReleasePoolSubscriptionEvent());
             }
+            else
+            {
+                _serverCast.Cancel();
+                Debug.LogWarning($"[Mining] Gathering completion rejected: target, tool or timing invalid; owner={OwnerClientId}.");
+                if (!GatheringTools.Matches(GatheringTools.GetTool(Character, ExperienceTypeEnum.Mining), ExperienceTypeEnum.Mining))
+                {
+                    GatheringRejectedClientRpc(true, OwnerClientId.ToClientRpcParams());
+                }
+            }
         }
 
         private void SetActive(bool value)
@@ -290,6 +406,10 @@ namespace Assets.Scripts.Areas.Professions.Mono
 
         public override void OnNetworkDespawn()
         {
+            _serverCast.Cancel();
+            _isCasting = false;
+            _awaitingStart = false;
+            _castRequest++;
             _active.OnValueChanged -= OnSetActiveChanged;
             base.OnNetworkDespawn();
         }

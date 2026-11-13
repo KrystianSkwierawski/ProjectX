@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace Assets.Scripts.Areas.Shared.Attributes
 {
@@ -16,6 +16,14 @@ namespace Assets.Scripts.Areas.Shared.Attributes
         public short Intellect { get; set; }
 
         public short Armor { get; set; }
+
+        public short Fishing { get; set; }
+
+        public short Herbalism { get; set; }
+
+        public short Lumberjack { get; set; }
+
+        public short Mining { get; set; }
 
         public WeaponCategoryEnum WeaponCategory { get; set; }
     }

@@ -39,6 +39,14 @@ namespace Assets.Scripts.Areas.Character.UI
 
         public GearSlot Ammo { get; private set; }
 
+        public GearSlot FishingTool { get; private set; }
+
+        public GearSlot HerbalismTool { get; private set; }
+
+        public GearSlot LumberjackTool { get; private set; }
+
+        public GearSlot MiningTool { get; private set; }
+
         public GameObject RightPanel { get; private set; }
 
         #endregion
@@ -56,6 +64,11 @@ namespace Assets.Scripts.Areas.Character.UI
             Ammo = GetGearSlot(nameof(Ammo));
             ConfigureAmmoCount(Ammo.Mesh);
             RightPanel = Gear.transform.Find("RightPanel").gameObject;
+            var toolPanel = Gear.transform.Find("ToolPanel");
+            FishingTool = GetGearSlot(nameof(FishingTool), toolPanel);
+            HerbalismTool = GetGearSlot(nameof(HerbalismTool), toolPanel);
+            LumberjackTool = GetGearSlot(nameof(LumberjackTool), toolPanel);
+            MiningTool = GetGearSlot(nameof(MiningTool), toolPanel);
         }
 
         private static void ConfigureAmmoCount(TMP_Text count)
@@ -132,6 +145,11 @@ namespace Assets.Scripts.Areas.Character.UI
                 Count = 1
             });
 
+            Wear(FishingTool, new InventoryItemDto { Type = character.FishingToolType, Count = 1 });
+            Wear(HerbalismTool, new InventoryItemDto { Type = character.HerbalismToolType, Count = 1 });
+            Wear(LumberjackTool, new InventoryItemDto { Type = character.LumberjackToolType, Count = 1 });
+            Wear(MiningTool, new InventoryItemDto { Type = character.MiningToolType, Count = 1 });
+
             Wear(Ammo, new InventoryItemDto
             {
                 Type = character.AmmoType,
@@ -149,11 +167,12 @@ namespace Assets.Scripts.Areas.Character.UI
                 Count = item.Count,
             };
 
+            ChatItemSource.Bind(slot.GameObject.transform, item.Type);
             ItemRarityUI.Apply(slot.Image.transform.parent, item.Type);
 
             slot.Image.texture = InventoryUI.Instance.Textures[item.Type];
 
-            if (item.Type == InventoryItemEnum.None || item.Type == InventoryItemEnum.HelmetTemplate || item.Type == InventoryItemEnum.ChestTemplate || item.Type == InventoryItemEnum.BootsTemplate || item.Type == InventoryItemEnum.WeaponTemplate || item.Type == InventoryItemEnum.AmmoTemplate)
+            if (item.Type == InventoryItemEnum.None || item.Type == InventoryItemEnum.HelmetTemplate || item.Type == InventoryItemEnum.ChestTemplate || item.Type == InventoryItemEnum.BootsTemplate || item.Type == InventoryItemEnum.WeaponTemplate || item.Type == InventoryItemEnum.AmmoTemplate || item.Type == InventoryItemEnum.FishingToolTemplate || item.Type == InventoryItemEnum.HerbalismToolTemplate || item.Type == InventoryItemEnum.LumberjackToolTemplate || item.Type == InventoryItemEnum.MiningToolTemplate)
             {
                 slot.Button.interactable = false;
                 slot.HoverUI.enabled = false;
@@ -201,7 +220,11 @@ namespace Assets.Scripts.Areas.Character.UI
                     character.Dexterity,
                     character.EffectiveSpeed,
                     character.Intellect,
-                    character.Armor
+                    character.Armor,
+                    character.EffectiveFishing,
+                    character.EffectiveHerbalism,
+                    character.EffectiveLumberjack,
+                    character.EffectiveMining
                 );
             }
         }
@@ -233,7 +256,12 @@ namespace Assets.Scripts.Areas.Character.UI
                 return Weapon;
             }
 
-            return Ammo?.Button == button ? Ammo : null;
+            if (Ammo?.Button == button) return Ammo;
+            if (FishingTool?.Button == button) return FishingTool;
+            if (HerbalismTool?.Button == button) return HerbalismTool;
+            if (LumberjackTool?.Button == button) return LumberjackTool;
+
+            return MiningTool?.Button == button ? MiningTool : null;
         }
 
         public void HidePreviews()
@@ -243,11 +271,15 @@ namespace Assets.Scripts.Areas.Character.UI
             Boots?.Preview.SetActive(false);
             Weapon?.Preview.SetActive(false);
             Ammo?.Preview.SetActive(false);
+            FishingTool?.Preview.SetActive(false);
+            HerbalismTool?.Preview.SetActive(false);
+            LumberjackTool?.Preview.SetActive(false);
+            MiningTool?.Preview.SetActive(false);
         }
 
-        private GearSlot GetGearSlot(string name)
+        private GearSlot GetGearSlot(string name, Transform panel = null)
         {
-            var obj = LeftPanel.transform.Find(name).gameObject;
+            var obj = (panel != null ? panel : LeftPanel.transform).Find(name).gameObject;
 
             var preview = obj.transform.Find("Preview").gameObject;
 
@@ -260,6 +292,10 @@ namespace Assets.Scripts.Areas.Character.UI
                     nameof(Boots) => InventoryItemEnum.BootsTemplate,
                     nameof(Weapon) => InventoryItemEnum.WeaponTemplate,
                     nameof(Ammo) => InventoryItemEnum.AmmoTemplate,
+                    nameof(FishingTool) => InventoryItemEnum.FishingToolTemplate,
+                    nameof(HerbalismTool) => InventoryItemEnum.HerbalismToolTemplate,
+                    nameof(LumberjackTool) => InventoryItemEnum.LumberjackToolTemplate,
+                    nameof(MiningTool) => InventoryItemEnum.MiningToolTemplate,
                     _ => InventoryItemEnum.None,
                 },
                 GameObject = obj,
@@ -353,6 +389,10 @@ namespace Assets.Scripts.Areas.Character.UI
             && Item.Type != InventoryItemEnum.ChestTemplate
             && Item.Type != InventoryItemEnum.BootsTemplate
             && Item.Type != InventoryItemEnum.WeaponTemplate
-            && Item.Type != InventoryItemEnum.AmmoTemplate;
+            && Item.Type != InventoryItemEnum.AmmoTemplate
+            && Item.Type != InventoryItemEnum.FishingToolTemplate
+            && Item.Type != InventoryItemEnum.HerbalismToolTemplate
+            && Item.Type != InventoryItemEnum.LumberjackToolTemplate
+            && Item.Type != InventoryItemEnum.MiningToolTemplate;
     }
 }

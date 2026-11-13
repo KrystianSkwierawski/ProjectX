@@ -23,6 +23,10 @@ namespace Assets.Scripts.Areas.Professions.Enums
         AmmoOil2,
         AmmoOil3,
         StrengthPotion,
-        SpeedPotion
+        SpeedPotion,
+        FishingPotion,
+        HerbalismPotion,
+        LumberjackPotion,
+        MiningPotion,
     }
 }

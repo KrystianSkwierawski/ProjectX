@@ -32,6 +32,9 @@ namespace ProjectX.Editor
             Require(ChatItemLink.TryDecode(sword, out var decoded) && decoded == InventoryItemEnum.IronSword, "Item round trip");
             Require(!ChatItemLink.TryEncode(InventoryItemEnum.None, out _), "Empty slot rejection");
             Require(!ChatItemLink.TryEncode(InventoryItemEnum.AmmoTemplate, out _), "Template rejection");
+            Require(!ChatItemLink.TryEncode(InventoryItemEnum.MiningToolTemplate, out _), "Tool slot template rejection");
+            Require(ChatItemLink.TryEncode(InventoryItemEnum.FinePickaxe, out var pickaxe)
+                && ChatItemLink.TryDecode(pickaxe, out var decodedTool) && decodedTool == InventoryItemEnum.FinePickaxe, "Tool item round trip");
             Require(!ChatItemLink.TryEncode((InventoryItemEnum)999, out _), "Unknown item rejection");
             Require(ChatItemLink.IsValidMessage($"Mam {fish} i {sword}"), "Mixed Unicode message");
             var maxLinks = ChatItemLink.MaximumItemLinks;
