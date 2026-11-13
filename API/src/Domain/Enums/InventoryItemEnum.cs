@@ -56,6 +56,10 @@ public enum InventoryItemEnum
     CalendulaSeed = 512,
     Raspberry = 513,
     RaspberrySeed = 514,
+    FishingPotion = 515,
+    HerbalismPotion = 516,
+    LumberjackPotion = 517,
+    MiningPotion = 518,
 
     #endregion
 
@@ -88,6 +92,19 @@ public enum InventoryItemEnum
     GuardChest = 1024,
     TrailBoots = 1025,
     BalancedSword = 1026,
+
+    FishingToolTemplate = 1027,
+    HerbalismToolTemplate = 1028,
+    LumberjackToolTemplate = 1029,
+    MiningToolTemplate = 1030,
+    BasicFishingRod = 1031,
+    FineFishingRod = 1032,
+    BasicSickle = 1033,
+    FineSickle = 1034,
+    BasicAxe = 1035,
+    FineAxe = 1036,
+    BasicPickaxe = 1037,
+    FinePickaxe = 1038,
 
     #endregion
 }

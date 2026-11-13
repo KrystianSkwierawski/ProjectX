@@ -4,6 +4,21 @@ namespace ProjectX.Web.AcceptanceTests.Contracts;
 
 public class OpenApiContractTests
 {
+    [Theory]
+    [InlineData("CharacterDto")]
+    [InlineData("UpdateCharacterCommand")]
+    public void Character_ExposesIndependentProfessionToolSlots(string schema)
+    {
+        using var specification = OpenSpecification();
+        var properties = specification.RootElement.GetProperty("components").GetProperty("schemas")
+            .GetProperty(schema).GetProperty("properties");
+
+        foreach (var slot in new[] { "fishingToolType", "herbalismToolType", "lumberjackToolType", "miningToolType" })
+        {
+            Assert.Contains("#/components/schemas/InventoryItemEnum", properties.GetProperty(slot).GetRawText());
+        }
+    }
+
     [Fact]
     public void Hideout_ExposesDefinitionAndPersistentTimestampsWithoutCallerCharacterId()
     {

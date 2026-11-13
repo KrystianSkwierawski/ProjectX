@@ -17,7 +17,9 @@ public class CharacterSettings : BaseAuditableEntity
 
     public static bool IsActionBarItem(InventoryItemEnum type) =>
         type is InventoryItemEnum.Currency or InventoryItemEnum.HealthPotion or InventoryItemEnum.StrengthPotion or InventoryItemEnum.SpeedPotion
-        || Enum.IsDefined(type) && type >= InventoryItemEnum.IronHelmet && type <= InventoryItemEnum.BalancedSword;
+        || type is InventoryItemEnum.FishingPotion or InventoryItemEnum.HerbalismPotion or InventoryItemEnum.LumberjackPotion or InventoryItemEnum.MiningPotion
+        || Enum.IsDefined(type) && type >= InventoryItemEnum.IronHelmet && type <= InventoryItemEnum.BalancedSword
+        || type is >= InventoryItemEnum.BasicFishingRod and <= InventoryItemEnum.FinePickaxe;
 
     public void Update(LanguageEnum language, IReadOnlyList<InventoryItemEnum> actionBars)
     {

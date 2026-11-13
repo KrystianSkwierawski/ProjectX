@@ -2292,6 +2292,10 @@
           "CalendulaSeed",
           "Raspberry",
           "RaspberrySeed",
+          "FishingPotion",
+          "HerbalismPotion",
+          "LumberjackPotion",
+          "MiningPotion",
           "HelmetTemplate",
           "ChestTemplate",
           "BootsTemplate",
@@ -2318,7 +2322,19 @@
           "ScoutHelmet",
           "GuardChest",
           "TrailBoots",
-          "BalancedSword"
+          "BalancedSword",
+          "FishingToolTemplate",
+          "HerbalismToolTemplate",
+          "LumberjackToolTemplate",
+          "MiningToolTemplate",
+          "BasicFishingRod",
+          "FineFishingRod",
+          "BasicSickle",
+          "FineSickle",
+          "BasicAxe",
+          "FineAxe",
+          "BasicPickaxe",
+          "FinePickaxe"
         ],
         "enum": [
           0,
@@ -2352,6 +2368,10 @@
           512,
           513,
           514,
+          515,
+          516,
+          517,
+          518,
           1000,
           1001,
           1002,
@@ -2378,7 +2398,19 @@
           1023,
           1024,
           1025,
-          1026
+          1026,
+          1027,
+          1028,
+          1029,
+          1030,
+          1031,
+          1032,
+          1033,
+          1034,
+          1035,
+          1036,
+          1037,
+          1038
         ]
       },
       "UpdateCharacterInventoryDto": {
@@ -2519,6 +2551,38 @@
             ]
           },
           "ammoType": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InventoryItemEnum"
+              }
+            ]
+          },
+          "fishingToolType": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InventoryItemEnum"
+              }
+            ]
+          },
+          "herbalismToolType": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InventoryItemEnum"
+              }
+            ]
+          },
+          "lumberjackToolType": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InventoryItemEnum"
+              }
+            ]
+          },
+          "miningToolType": {
             "nullable": true,
             "oneOf": [
               {
@@ -2970,6 +3034,18 @@
           "ammoType": {
             "$ref": "#/components/schemas/InventoryItemEnum"
           },
+          "fishingToolType": {
+            "$ref": "#/components/schemas/InventoryItemEnum"
+          },
+          "herbalismToolType": {
+            "$ref": "#/components/schemas/InventoryItemEnum"
+          },
+          "lumberjackToolType": {
+            "$ref": "#/components/schemas/InventoryItemEnum"
+          },
+          "miningToolType": {
+            "$ref": "#/components/schemas/InventoryItemEnum"
+          },
           "ammoCount": {
             "type": "integer",
             "format": "int32"
@@ -3220,7 +3296,11 @@
           "AmmoOil2",
           "AmmoOil3",
           "StrengthPotion",
-          "SpeedPotion"
+          "SpeedPotion",
+          "FishingPotion",
+          "HerbalismPotion",
+          "LumberjackPotion",
+          "MiningPotion"
         ],
         "enum": [
           0,
@@ -3244,7 +3324,11 @@
           18,
           19,
           20,
-          21
+          21,
+          22,
+          23,
+          24,
+          25
         ]
       },
       "CraftingRecipeRequirementDto": {

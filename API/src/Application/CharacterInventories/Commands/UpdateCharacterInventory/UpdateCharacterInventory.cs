@@ -226,7 +226,7 @@ public class UpdateCharacterInventoryCommandHandler : IRequestHandler<UpdateChar
 
         var state = request.CharacterUpdate;
         var payload = new StringBuilder(FormattableString.Invariant(
-            $"{state?.Health}|{state?.MaxHealth}|{state?.Strength}|{state?.Dexterity}|{state?.Speed}|{state?.Intellect}|{state?.Armor}|{state?.HelmetType}|{state?.ChestType}|{state?.BootsType}|{state?.WeaponType}|{state?.AmmoType}|{state?.AmmoCount}|"));
+            $"{state?.Health}|{state?.MaxHealth}|{state?.Strength}|{state?.Dexterity}|{state?.Speed}|{state?.Intellect}|{state?.Armor}|{state?.HelmetType}|{state?.ChestType}|{state?.BootsType}|{state?.WeaponType}|{state?.AmmoType}|{state?.AmmoCount}|{state?.FishingToolType}|{state?.HerbalismToolType}|{state?.LumberjackToolType}|{state?.MiningToolType}|"));
 
         foreach (var item in request.Add)
         {

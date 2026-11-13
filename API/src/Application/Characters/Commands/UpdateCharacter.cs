@@ -20,11 +20,20 @@ public record UpdateCharacterCommand : IRequest
     public InventoryItemEnum? BootsType { get; init; }
     public InventoryItemEnum? WeaponType { get; init; }
     public InventoryItemEnum? AmmoType { get; init; }
+    public InventoryItemEnum? FishingToolType { get; init; }
+
+    public InventoryItemEnum? HerbalismToolType { get; init; }
+
+    public InventoryItemEnum? LumberjackToolType { get; init; }
+
+    public InventoryItemEnum? MiningToolType { get; init; }
+
     public int? AmmoCount { get; init; }
 
     public CharacterStateUpdate ToStateUpdate() => new(
         Health, MaxHealth, Strength, Dexterity, Speed, Intellect, Armor,
-        HelmetType, ChestType, BootsType, WeaponType, AmmoType, AmmoCount);
+        HelmetType, ChestType, BootsType, WeaponType, AmmoType, AmmoCount,
+        FishingToolType, HerbalismToolType, LumberjackToolType, MiningToolType);
 }
 
 public class UpdateCharacterCommandHandler : IRequestHandler<UpdateCharacterCommand>

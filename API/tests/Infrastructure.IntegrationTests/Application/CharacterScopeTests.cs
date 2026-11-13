@@ -20,6 +20,101 @@ namespace ProjectX.Infrastructure.IntegrationTests.Application;
 
 public class CharacterScopeTests
 {
+    [Fact]
+    public async Task ToolSwap_UsesFreedSlotAndRoundTripsAllProfessionSlots()
+    {
+        await using var context = CreateContext();
+        var character = CreateCharacter(CurrentCharacterId, CurrentUserId,
+            new InventorySlot(InventoryItemEnum.FineFishingRod, 1));
+        character.CharacterInventory.Count = 1;
+        character.FishingToolType = InventoryItemEnum.BasicFishingRod;
+        context.Add(character);
+
+        await context.SaveChangesAsync();
+
+        var update = new UpdateCharacterCommand
+        {
+            Health = 100,
+            FishingToolType = InventoryItemEnum.FineFishingRod,
+            HerbalismToolType = InventoryItemEnum.FineSickle,
+            LumberjackToolType = InventoryItemEnum.BasicAxe,
+            MiningToolType = InventoryItemEnum.FinePickaxe
+        };
+        var request = new UpdateCharacterInventoryCommand(
+            [new InventoryItemDto { Type = InventoryItemEnum.BasicFishingRod, Count = 1 }],
+            [new InventoryItemDto { Type = InventoryItemEnum.FineFishingRod, Count = 1 }],
+            CharacterUpdate: update, HealthOperationId: Guid.NewGuid());
+        var handler = new UpdateCharacterInventoryCommandHandler(context, new TestCurrentUserService());
+
+        var result = await handler.Handle(request, CancellationToken.None);
+
+        context.ChangeTracker.Clear();
+
+        var loaded = await new GetCharacterQueryHandler(context, new TestCurrentUserService())
+            .Handle(new GetCharacterQuery(), CancellationToken.None);
+        var inventory = await context.CharacterInventories.SingleAsync();
+
+        Assert.Equal(UpdateCharacterInventoryStatusEnum.Applied, result.Status);
+        Assert.Equal(InventoryItemEnum.FineFishingRod, loaded.FishingToolType);
+        Assert.Equal(InventoryItemEnum.FineSickle, loaded.HerbalismToolType);
+        Assert.Equal(InventoryItemEnum.BasicAxe, loaded.LumberjackToolType);
+        Assert.Equal(InventoryItemEnum.FinePickaxe, loaded.MiningToolType);
+        Assert.Equal(InventoryItemEnum.BasicFishingRod, Assert.Single(inventory.Inventory.Items).Type);
+        Assert.Equal(100, loaded.MaxHealth);
+        Assert.Equal(0, loaded.Strength);
+
+        foreach (var changedUpdate in new[]
+        {
+            update with { FishingToolType = InventoryItemEnum.BasicFishingRod },
+            update with { HerbalismToolType = InventoryItemEnum.BasicSickle },
+            update with { LumberjackToolType = InventoryItemEnum.FineAxe },
+            update with { MiningToolType = InventoryItemEnum.BasicPickaxe }
+        })
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(() => handler.Handle(
+                request with { CharacterUpdate = changedUpdate }, CancellationToken.None));
+        }
+    }
+
+    [Fact]
+    public async Task ToolUnequip_WhenFull_PersistsNeitherToolSlotNorInventory()
+    {
+        await using var context = CreateContext();
+        var character = CreateCharacter(CurrentCharacterId, CurrentUserId,
+            new InventorySlot(InventoryItemEnum.Currency, 1024));
+        character.CharacterInventory.Count = 1;
+        character.MiningToolType = InventoryItemEnum.BasicPickaxe;
+        context.Add(character);
+
+        await context.SaveChangesAsync();
+
+        var request = new UpdateCharacterInventoryCommand(
+            [new InventoryItemDto { Type = InventoryItemEnum.BasicPickaxe, Count = 1 }], [],
+            CharacterUpdate: new UpdateCharacterCommand
+            {
+                Health = 100,
+                MiningToolType = InventoryItemEnum.MiningToolTemplate
+            },
+            HealthOperationId: Guid.NewGuid());
+        var handler = new UpdateCharacterInventoryCommandHandler(context, new TestCurrentUserService());
+
+        var result = await handler.Handle(request, CancellationToken.None);
+        var replay = await handler.Handle(request, CancellationToken.None);
+
+        context.ChangeTracker.Clear();
+
+        var stored = await context.Characters.Include(x => x.CharacterInventory).SingleAsync();
+
+        Assert.Equal(UpdateCharacterInventoryStatusEnum.OperationRejected, result.Status);
+        Assert.Equal(result.Status, replay.Status);
+        Assert.Equal(InventoryItemEnum.BasicPickaxe, stored.MiningToolType);
+        Assert.Equal(InventoryItemEnum.FishingToolTemplate, stored.FishingToolType);
+        Assert.Equal(InventoryItemEnum.HerbalismToolTemplate, stored.HerbalismToolType);
+        Assert.Equal(InventoryItemEnum.LumberjackToolTemplate, stored.LumberjackToolType);
+        Assert.Equal(1024, stored.CharacterInventory.Inventory.GetCount(InventoryItemEnum.Currency));
+        Assert.Equal(0, stored.CharacterInventory.Inventory.GetCount(InventoryItemEnum.BasicPickaxe));
+    }
+
     private const string CurrentUserId = "current-user";
     private const int CurrentCharacterId = 42;
     private const int OtherOwnedCharacterId = 43;
