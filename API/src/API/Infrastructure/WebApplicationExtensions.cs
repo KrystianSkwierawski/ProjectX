@@ -8,9 +8,17 @@ public static class WebApplicationExtensions
 {
     public static async Task InitialiseDatabaseAsync(this WebApplication app)
     {
-        using var scope = app.Services.CreateScope();
+        await using var scope = app.Services.CreateAsyncScope();
         var initialiser = scope.ServiceProvider.GetRequiredService<ApplicationDbContextInitialiser>();
-        await initialiser.InitialiseAsync();
+
+        if (app.Environment.IsDevelopment())
+        {
+            await initialiser.InitialiseAsync();
+        }
+        else
+        {
+            await initialiser.SynchroniseCatalogsAsync();
+        }
     }
 
     private static RouteGroupBuilder MapGroup(this WebApplication app, EndpointGroupBase group)

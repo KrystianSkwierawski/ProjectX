@@ -1,37 +1,58 @@
-using ProjectX.Domain.Crafting;
 using ProjectX.Domain.Enums;
 using ProjectX.Domain.Inventory;
 
 namespace ProjectX.Domain.Hideouts;
 
-public sealed class FarmState
+// Also stores forestry and mine slots. The original farm JSON shape remains readable.
+public sealed class FarmState : UpgradeableHideoutState
 {
-    public int Level { get; set; } = 1;
+    public const int InitialRespawnSeconds = 5;
 
-    public DateTimeOffset? UpgradeEndsAt { get; set; }
-
-    public long Revision { get; set; }
-
-    public FarmSlot[] Slots { get; set; } = Enumerable.Range(0, 6).Select(_ => new FarmSlot()).ToArray();
+    public FarmSlot[] Slots { get; set; } = Enumerable.Range(0, 6)
+        .Select(_ => new FarmSlot())
+        .ToArray();
 
     public int Capacity => Level * 2;
 
-    public bool Advance(DateTimeOffset now)
+    public static FarmState Start(HideoutBuildingEnum building, DateTimeOffset buildEndsAt)
     {
-        var changed = false;
+        var state = new FarmState();
 
-        if (UpgradeEndsAt.HasValue && UpgradeEndsAt <= now)
+        if (building.HarvestItem() != InventoryItemEnum.None)
         {
-            Level++;
-            UpgradeEndsAt = null;
-            changed = true;
+            state.StartSlots(0, buildEndsAt);
         }
 
-        foreach (var slot in Slots.Take(Capacity).Where(x => x.Ready == InventoryItemEnum.None
-            && x.ReadyAt.HasValue && x.ReadyAt <= now && !x.Seeds.IsEmpty))
+        return state;
+    }
+
+    public bool Advance(HideoutBuildingEnum building, DateTimeOffset now)
+    {
+        var oldCapacity = Capacity;
+        var upgradeDeadline = UpgradeEndsAt;
+        var changed = CompleteUpgrade(now);
+        var harvestItem = building.HarvestItem();
+
+        if (changed && harvestItem != InventoryItemEnum.None && upgradeDeadline is { } deadline)
         {
-            slot.Ready = Product(slot.Seeds.Type);
-            slot.Seeds.Remove(1);
+            StartSlots(oldCapacity, deadline);
+        }
+
+        foreach (var slot in Slots
+            .Take(Capacity)
+            .Where(x => x.Ready == InventoryItemEnum.None && x.ReadyAt <= now)
+            .Where(x => harvestItem != InventoryItemEnum.None || !x.Seeds.IsEmpty))
+        {
+            if (harvestItem == InventoryItemEnum.None)
+            {
+                slot.Ready = Product(building, slot.Seeds.Type);
+                slot.Seeds.Remove(1);
+            }
+            else
+            {
+                slot.Ready = harvestItem;
+            }
+
             slot.ReadyAt = null;
             changed = true;
         }
@@ -39,47 +60,38 @@ public sealed class FarmState
         return changed;
     }
 
-    public static InventoryItemEnum Product(InventoryItemEnum seed) => seed switch
+    private void StartSlots(int startIndex, DateTimeOffset openedAt)
     {
-        InventoryItemEnum.ChamomileSeed => InventoryItemEnum.Chamomile,
-        InventoryItemEnum.StrawberrySeed => InventoryItemEnum.Strawberry,
-        InventoryItemEnum.MintSeed => InventoryItemEnum.Mint,
-        InventoryItemEnum.LavenderSeed => InventoryItemEnum.Lavender,
-        InventoryItemEnum.CalendulaSeed => InventoryItemEnum.Calendula,
-        InventoryItemEnum.RaspberrySeed => InventoryItemEnum.Raspberry,
+        var readyAt = openedAt.AddSeconds(InitialRespawnSeconds);
+
+        foreach (var slot in Slots
+            .Take(Capacity)
+            .Skip(startIndex))
+        {
+            slot.ReadyAt = readyAt;
+        }
+    }
+
+    public static InventoryItemEnum Product(HideoutBuildingEnum building, InventoryItemEnum seed) => (building, seed) switch
+    {
+        (HideoutBuildingEnum.Farm, InventoryItemEnum.ChamomileSeed) => InventoryItemEnum.Chamomile,
+        (HideoutBuildingEnum.Farm, InventoryItemEnum.StrawberrySeed) => InventoryItemEnum.Strawberry,
+        (HideoutBuildingEnum.Farm, InventoryItemEnum.MintSeed) => InventoryItemEnum.Mint,
+        (HideoutBuildingEnum.Farm, InventoryItemEnum.LavenderSeed) => InventoryItemEnum.Lavender,
+        (HideoutBuildingEnum.Farm, InventoryItemEnum.CalendulaSeed) => InventoryItemEnum.Calendula,
+        (HideoutBuildingEnum.Farm, InventoryItemEnum.RaspberrySeed) => InventoryItemEnum.Raspberry,
+        (HideoutBuildingEnum.Forestry, InventoryItemEnum.OakSeed) => InventoryItemEnum.OakWood,
+        (HideoutBuildingEnum.Forestry, InventoryItemEnum.BirchSeed) => InventoryItemEnum.BirchWood,
+        (HideoutBuildingEnum.Forestry, InventoryItemEnum.PineSeed) => InventoryItemEnum.PineWood,
         _ => InventoryItemEnum.None
     };
 
-    public static CraftingRecipeRequirement UpgradeRequirement(int level) => level switch
+    public string Apply(HideoutBuildingEnum building, HideoutOperationEnum operation, int slotIndex, int inventorySlot,
+        InventoryItemEnum item, int count, double respawnInterval, InventoryState inventory, int capacity, DateTimeOffset now)
     {
-        1 => new([new(InventoryItemEnum.Wood, 10), new(InventoryItemEnum.CopperBar, 2)], 0),
-        2 => new([new(InventoryItemEnum.Wood, 20), new(InventoryItemEnum.CopperBar, 5)], 0),
-        _ => new([], 0)
-    };
+        var selfReplenishing = building.HarvestItem() != InventoryItemEnum.None;
 
-    public static int UpgradeTime(int level) => level < 3 ? level * 30 : 0;
-
-    public string Apply(HideoutOperationEnum operation, int slotIndex, int inventorySlot, InventoryItemEnum item,
-        int count, double respawnInterval, InventoryState inventory, int capacity, DateTimeOffset now)
-    {
-        if (operation == HideoutOperationEnum.Upgrade)
-        {
-            if (Level >= 3 || UpgradeEndsAt.HasValue)
-            {
-                return "Unavailable";
-            }
-
-            if (!UpgradeRequirement(Level).Items.All(x => inventory.Remove(x.Type, x.Count)))
-            {
-                return "MissingMaterials";
-            }
-
-            UpgradeEndsAt = now.AddSeconds(UpgradeTime(Level));
-
-            return "Applied";
-        }
-
-        if (slotIndex < 0 || slotIndex >= Capacity)
+        if (slotIndex < 0 || slotIndex >= Capacity || selfReplenishing && operation != HideoutOperationEnum.Harvest)
         {
             return "Unavailable";
         }
@@ -89,7 +101,7 @@ public sealed class FarmState
         if (operation == HideoutOperationEnum.Deposit)
         {
             if (inventorySlot < 0 || inventorySlot >= inventory.Items.Count
-                || FarmState.Product(item) == InventoryItemEnum.None)
+                || Product(building, item) == InventoryItemEnum.None)
             {
                 return "Unavailable";
             }
@@ -143,7 +155,7 @@ public sealed class FarmState
             }
 
             slot.Ready = InventoryItemEnum.None;
-            slot.ReadyAt = slot.Seeds.IsEmpty ? null : now.AddSeconds(respawnInterval);
+            slot.ReadyAt = selfReplenishing || !slot.Seeds.IsEmpty ? now.AddSeconds(respawnInterval) : null;
         }
         else
         {

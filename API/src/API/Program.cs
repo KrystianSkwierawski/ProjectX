@@ -24,8 +24,7 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 
-if (app.Environment.IsDevelopment()
-    && !app.Configuration.GetValue<bool>("SkipDatabaseInitialization"))
+if (!app.Configuration.GetValue<bool>("SkipDatabaseInitialization"))
 {
     await app.InitialiseDatabaseAsync();
 }

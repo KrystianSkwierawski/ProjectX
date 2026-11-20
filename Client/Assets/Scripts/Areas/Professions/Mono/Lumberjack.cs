@@ -10,6 +10,7 @@ using Assets.Scripts.Areas.Character.Enums;
 using Assets.Scripts.Areas.Character.Mono;
 using Assets.Scripts.Areas.Character.Subscriptions;
 using Assets.Scripts.Areas.Character.UI;
+using Assets.Scripts.Areas.Hideout;
 using Assets.Scripts.Areas.Shared.Enums;
 using Assets.Scripts.Areas.Shared.Mono;
 using Assets.Scripts.Areas.Shared.Subscriptions;
@@ -23,6 +24,9 @@ namespace Assets.Scripts.Areas.Professions.Mono
         private readonly IDictionary<string, byte> _requiredLevels = new Dictionary<string, byte>
         {
             { "Tree(Clone)", 1 },
+            { "OakTree(Clone)", 1 },
+            { "BirchTree(Clone)", 1 },
+            { "PineTree(Clone)", 1 },
         };
 
         private const float _maxDistance = 2f;
@@ -364,6 +368,19 @@ namespace Assets.Scripts.Areas.Professions.Mono
                 Debug.Log($"[Lumberjack] Gathering completed; owner={OwnerClientId}, target={networkObject.NetworkObjectId}.");
 
                 var gameObject = networkObject.gameObject;
+
+                if (GetComponent<CharacterHideout>().TryHarvest(gameObject))
+                {
+                    return;
+                }
+
+                if (gameObject.name != "Tree(Clone)")
+                {
+                    Debug.LogWarning($"Forestry target rejected outside its hideout slot. ClientId: {OwnerClientId}, Target: {networkObject.NetworkObjectId}.");
+
+                    return;
+                }
+
                 var playerSessionId = UserManager.Instance.GetPlayerSessionId(OwnerClientId);
 
                 CheckLootSubscription.Instance.Invoke(OwnerClientId.ToString(), new CheckLootSubscriptionEvent

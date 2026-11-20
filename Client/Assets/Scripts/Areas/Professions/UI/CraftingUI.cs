@@ -69,14 +69,24 @@ namespace Assets.Scripts.Areas.Professions.UI
 
         private string _craftButtonText;
         private HideoutBuildingDto _hideout;
+        private bool _hideoutComplete;
         private readonly List<GameObject> _farmSlots = new List<GameObject>();
 
-        public bool IsFarmOpen => BuildHideout != null && _hideout?.Farm != null && Crafting.activeSelf
-            && _hideout.BuildEndsAt <= CharacterHideout.Local.SelectedBuilding.CurrentTime;
+        private HideoutBuilding SelectedBuilding => CharacterHideout.Local?.SelectedBuilding;
+
+        private FarmStateDto Resource => _hideout?.Farm ?? _hideout?.Resource;
+
+        private int? BuildingLevel => Resource?.Level ?? _hideout?.Stash?.Level;
+
+        private System.DateTimeOffset? UpgradeEndsAt => Resource?.UpgradeEndsAt ?? _hideout?.Stash?.UpgradeEndsAt;
+
+        private bool UsesSeeds => _hideout?.Id == HideoutBuildingEnum.Farm || _hideout?.Id == HideoutBuildingEnum.Forestry;
+
+        public bool IsFarmOpen => BuildHideout != null && UsesSeeds && Resource != null && Crafting.activeSelf
+            && SelectedBuilding?.IsComplete == true;
 
         private bool CanUpgradeHideout => _hideout == null || !_hideout.BuildEndsAt.HasValue
-            || _hideout.Farm != null && _hideout.Farm.Level < 3 && !_hideout.Farm.UpgradeEndsAt.HasValue
-            && _hideout.BuildEndsAt <= CharacterHideout.Local.SelectedBuilding.CurrentTime;
+            || (_hideout.UpgradeTime > 0 && !UpgradeEndsAt.HasValue && SelectedBuilding?.IsComplete == true);
 
         private ObjectPool<RecipesPoolObject> _recipesObjectPool;
 
@@ -86,7 +96,10 @@ namespace Assets.Scripts.Areas.Professions.UI
 
         private IDictionary<InventoryItemEnum, RecipePoolObject> _recipeObjects = new Dictionary<InventoryItemEnum, RecipePoolObject>();
 
-        public bool HasAllRequirements => HasRequiredItems && HasRequiredLevel && CanUpgradeHideout;
+        internal bool HasPendingHideoutCraft { get; set; }
+
+        public bool HasAllRequirements => CurrentRecipe != null && (BuildHideout != null || !HasPendingHideoutCraft)
+            && HasRequiredItems && HasRequiredLevel && CanUpgradeHideout;
 
         public bool HasRequiredItems => CurrentRecipe.Requirement.Items.All(x =>
         {
@@ -99,7 +112,7 @@ namespace Assets.Scripts.Areas.Professions.UI
 
         public bool HasRequiredLevel => BuildHideout != null || UserManager.Instance.GetLevelByRecipeType(CurrentType) >= CurrentRecipe.Requirement.Level;
 
-        public void ShowHideout(Assets.Scripts.Areas.Hideout.HideoutBuildingDto definition, System.Action build)
+        public void ShowHideout(HideoutBuildingDto definition, System.Action build)
         {
             InventoryUI.Instance.CancelDrag();
             Hide();
@@ -108,13 +121,15 @@ namespace Assets.Scripts.Areas.Professions.UI
             CurrentType = CraftingRecipeTypeEnum.None;
             BuildHideout = build;
             _hideout = definition;
+            _hideoutComplete = SelectedBuilding?.IsComplete == true;
             var built = definition.BuildEndsAt.HasValue;
-            var requirement = built ? definition.UpgradeRequirement : definition.Requirement;
+            var requirement = (built ? definition.UpgradeRequirement : definition.Requirement)?.Items
+                ?? System.Array.Empty<InventoryItemDto>();
             _craftButtonText = CraftButton.GetComponentInChildren<TMP_Text>().text;
             CraftButton.GetComponentInChildren<TMP_Text>().text = TranslateManager.Instance.GetByKey(built ? "HideoutUpgrade" : "HideoutBuild");
             CurrentRecipe = new CraftingRecipeDto
             {
-                Requirement = new CraftingRecipeRequirementDto { Items = requirement.Items, Level = 0 }
+                Requirement = new CraftingRecipeRequirementDto { Items = requirement, Level = 0 }
             };
 
             CharacterStash.Local?.Close();
@@ -126,19 +141,18 @@ namespace Assets.Scripts.Areas.Professions.UI
 
             var title = _recipesObjectPool.Get();
             title.Mesh.text = TranslateManager.Instance.GetByKey(definition.Name + "Title");
-            if (definition.Farm != null)
+            if (BuildingLevel.HasValue)
             {
-                title.Mesh.text += $" · {TranslateManager.Instance.GetByKey("HideoutLevel")} {definition.Farm.Level}";
+                title.Mesh.text += $" · {TranslateManager.Instance.GetByKey("HideoutLevel")} {BuildingLevel}";
             }
 
             title.Mesh.color = ColorUI.Green;
             ChatItemSource.Bind(title.GameObject.transform, InventoryItemEnum.None);
             _recipesPoolObjects.Add(InventoryItemEnum.Chamomile, title);
             RewardText.SetActive(true);
-            RewardText.GetComponent<TMP_Text>().text = TranslateManager.Instance.GetByKey("HideoutBuildTime") + $": {(built ? definition.UpgradeTime : definition.BuildTime)}s";
             var preview = _recipeObjectPool.Get();
             preview.GameObject.transform.SetParent(Reward.transform, false);
-            preview.Image.texture = Resources.Load<Texture2D>("Icons/" + definition.Name);
+            preview.Image.texture = Resources.Load<Texture2D>("Icons/" + definition.Name) ?? GetHideoutIcon(definition);
             preview.Mesh.text = string.Empty;
             preview.Mesh.gameObject.SetActive(false);
 
@@ -148,23 +162,49 @@ namespace Assets.Scripts.Areas.Professions.UI
 
             _recipeObjects.Add(InventoryItemEnum.None, preview);
 
-            RequirementsText.SetActive(requirement.Items.Length > 0);
+            RequirementsText.SetActive(requirement.Length > 0);
 
-            foreach (var item in requirement.Items)
+            foreach (var item in requirement)
             {
                 AddInventoryItem(item, Requirements.transform);
             }
 
-            if (built && definition.Farm != null)
+            if (_hideoutComplete && Resource != null)
             {
                 _recipeObjectPool.Release(preview);
                 _recipeObjects.Remove(InventoryItemEnum.None);
-                ShowFarmSlots(definition.Farm);
-                InventoryUI.Instance.Inventory.SetActive(true);
+                ShowResourceSlots(Resource);
+
+                if (UsesSeeds)
+                {
+                    InventoryUI.Instance.Inventory.SetActive(true);
+                }
             }
 
             Crafting.SetActive(true);
+            CraftButton.gameObject.SetActive(!built || definition.UpgradeTime > 0);
             CraftButton.interactable = HasAllRequirements;
+            UpdateHideoutLabel();
+        }
+
+        private static Texture GetHideoutIcon(HideoutBuildingDto definition)
+        {
+            if (definition.Id == HideoutBuildingEnum.Stash)
+            {
+                return Resources.Load<Texture2D>("Icons/QuickAccessInventory");
+            }
+
+            var item = definition.Id switch
+            {
+                HideoutBuildingEnum.Alchemy => InventoryItemEnum.HealthPotion,
+                HideoutBuildingEnum.Blacksmithing => InventoryItemEnum.CopperBar,
+                HideoutBuildingEnum.Cooking => InventoryItemEnum.CookedFish,
+                HideoutBuildingEnum.Forestry => InventoryItemEnum.OakWood,
+                HideoutBuildingEnum.FishingPond => InventoryItemEnum.Fish,
+                _ => definition.HarvestItem
+            };
+
+            return InventoryUI.Instance.Textures[item];
         }
 
         public int GetFarmSlotIndex(GameObject target)
@@ -200,7 +240,7 @@ namespace Assets.Scripts.Areas.Professions.UI
 
             if (targetSlot < 0)
             {
-                targetSlot = System.Array.FindIndex(_hideout.Farm.Slots.Take(_hideout.Farm.Capacity).ToArray(),
+                targetSlot = System.Array.FindIndex(Resource.Slots, 0, Resource.Capacity,
                     x => x.Seeds.Count == 0 || x.Seeds.Type == item.Type && x.Seeds.Count + item.Count <= 1024);
             }
 
@@ -210,15 +250,12 @@ namespace Assets.Scripts.Areas.Professions.UI
             }
         }
 
-        private void ShowFarmSlots(FarmStateDto farm)
+        private void ShowResourceSlots(FarmStateDto resource)
         {
-            RewardText.GetComponent<TMP_Text>().text = TranslateManager.Instance.GetByKey("HideoutSeeds")
-                + (_hideout.UpgradeTime > 0 ? $" · {TranslateManager.Instance.GetByKey("HideoutUpgrade")}: {_hideout.UpgradeTime}s" : string.Empty);
-
-            for (var i = 0; i < farm.Capacity; i++)
+            for (var i = 0; i < resource.Capacity; i++)
             {
                 var index = i;
-                var state = farm.Slots[i];
+                var state = resource.Slots[i];
                 var slot = Instantiate(_inventorySlotPrefab, Reward.transform);
                 _farmSlots.Add(slot);
                 var image = slot.transform.Find("Background").GetComponent<RawImage>();
@@ -245,13 +282,22 @@ namespace Assets.Scripts.Areas.Professions.UI
                 count.raycastTarget = false;
                 preview.SetActive(false);
                 slot.GetComponent<HoverUI>().enabled = true;
-                preview.transform.Find("Title").GetComponent<TextMeshProUGUI>().text = shownType == InventoryItemEnum.None
-                    ? TranslateManager.Instance.GetByKey("HideoutSeeds") : TranslateManager.Instance.GetByKey(shownType + "Title");
-                preview.transform.Find("Description").GetComponent<TextMeshProUGUI>().text = TranslateManager.Instance.GetByKey("HideoutSeedHint");
+                var title = shownType != InventoryItemEnum.None ? shownType + "Title"
+                    : UsesSeeds ? "HideoutSeeds" : _hideout.HarvestItem + "Title";
+                var description = UsesSeeds ? "HideoutSeedHint"
+                    : state.Ready != InventoryItemEnum.None ? "HideoutResourceReady" : "HideoutResourceRegrowing";
+                preview.transform.Find("Title").GetComponent<TextMeshProUGUI>().text = TranslateManager.Instance.GetByKey(title);
+                preview.transform.Find("Description").GetComponent<TextMeshProUGUI>().text = TranslateManager.Instance.GetByKey(description);
 
                 var key = slot.GetInstanceID().ToString();
                 OnPointerEnterSubscription.Instance.Subscribe(key, _ => preview.SetActive(true));
                 OnPointerExitSubscription.Instance.Subscribe(key, _ => preview.SetActive(false));
+
+                if (!UsesSeeds)
+                {
+                    continue;
+                }
+
                 slot.GetComponent<ButtonUI>().OnRightClick.AddListener(() =>
                 {
                     if (IsFarmOpen && state.Seeds.Count > 0)
@@ -291,33 +337,53 @@ namespace Assets.Scripts.Areas.Professions.UI
 
         private void LateUpdate()
         {
-            if (BuildHideout == null || !Crafting.activeSelf)
+            if (BuildHideout == null || !Crafting.activeSelf || SelectedBuilding == null)
             {
+                return;
+            }
+
+            var next = SelectedBuilding.Definition;
+
+            if (_hideoutComplete != SelectedBuilding.IsComplete || _hideout.BuildEndsAt != next.BuildEndsAt
+                || Resource?.Revision != SelectedBuilding.ResourceState?.Revision
+                || _hideout.Stash?.Revision != next.Stash?.Revision)
+            {
+                ShowHideout(next, BuildHideout);
+
                 return;
             }
 
             CraftButton.interactable = HasAllRequirements;
 
-            var now = CharacterHideout.Local?.SelectedBuilding?.CurrentTime;
-            var constructing = _hideout.BuildEndsAt.HasValue && _hideout.BuildEndsAt > now;
-            var upgrading = _hideout.Farm?.UpgradeEndsAt.HasValue == true;
+            UpdateHideoutLabel();
+        }
+
+        private void UpdateHideoutLabel()
+        {
+            var now = SelectedBuilding?.CurrentTime;
+            var deadline = _hideout.BuildEndsAt > now ? _hideout.BuildEndsAt : UpgradeEndsAt;
             var label = RewardText.GetComponent<TMP_Text>();
 
-            if (!_hideout.BuildEndsAt.HasValue)
+            if (deadline.HasValue && now.HasValue && deadline > now)
+            {
+                var remaining = System.Math.Ceiling((deadline.Value - now.Value).TotalSeconds);
+                label.text = System.TimeSpan.FromSeconds(remaining).ToString(@"hh\:mm\:ss");
+            }
+            else if (!_hideout.BuildEndsAt.HasValue)
             {
                 label.text = TranslateManager.Instance.GetByKey("HideoutBuildTime") + $": {_hideout.BuildTime}s";
             }
-            else if (constructing)
-            {
-                label.text = string.Empty;
-            }
             else
             {
-                label.text = TranslateManager.Instance.GetByKey("HideoutSeeds");
+                label.text = UsesSeeds ? TranslateManager.Instance.GetByKey("HideoutSeeds")
+                    : Resource != null ? $"{TranslateManager.Instance.GetByKey("HideoutResourceSlots")} {Resource.Capacity}"
+                    : _hideout.Stash != null ? $"{TranslateManager.Instance.GetByKey("HideoutStashCapacity")} {_hideout.Stash.Capacity}"
+                    : string.Empty;
 
-                if (!upgrading && _hideout.Farm?.Level < 3 && _hideout.UpgradeTime > 0)
+                if (_hideout.UpgradeTime > 0)
                 {
-                    label.text += $" · {TranslateManager.Instance.GetByKey("HideoutUpgrade")}: {_hideout.UpgradeTime}s";
+                    var upgrade = $"{TranslateManager.Instance.GetByKey("HideoutUpgrade")}: {_hideout.UpgradeTime}s";
+                    label.text = string.IsNullOrEmpty(label.text) ? upgrade : $"{label.text} · {upgrade}";
                 }
             }
         }
@@ -460,6 +526,7 @@ namespace Assets.Scripts.Areas.Professions.UI
                 ClearFarmSlots();
                 BuildHideout = null;
                 CraftButton.GetComponentInChildren<TMP_Text>().text = _craftButtonText;
+                CraftButton.gameObject.SetActive(true);
                 ClearRecipes();
                 ClearRecipe();
                 CurrentRecipe = null;

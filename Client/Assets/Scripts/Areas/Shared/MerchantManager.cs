@@ -29,6 +29,12 @@ namespace Assets.Scripts.Areas.Shared.Mono
             { InventoryItemEnum.BlackBar, 1 },
 
             { InventoryItemEnum.Wood, 1 },
+            { InventoryItemEnum.OakWood, 1 },
+            { InventoryItemEnum.OakSeed, 1 },
+            { InventoryItemEnum.BirchWood, 1 },
+            { InventoryItemEnum.BirchSeed, 1 },
+            { InventoryItemEnum.PineWood, 1 },
+            { InventoryItemEnum.PineSeed, 1 },
             { InventoryItemEnum.Chamomile, 1 },
             { InventoryItemEnum.ChamomileSeed, 1 },
             { InventoryItemEnum.Strawberry, 1 },

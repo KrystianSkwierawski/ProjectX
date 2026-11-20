@@ -36,6 +36,12 @@ public enum InventoryItemEnum
     #region Lumberjack
 
     Wood = 400,
+    OakWood = 401,
+    OakSeed = 402,
+    BirchWood = 403,
+    BirchSeed = 404,
+    PineWood = 405,
+    PineSeed = 406,
 
     #endregion
 

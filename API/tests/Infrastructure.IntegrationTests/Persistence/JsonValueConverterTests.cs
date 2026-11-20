@@ -197,7 +197,7 @@ public class JsonValueConverterTests
 
         var row = await context.CharacterHideouts.SingleAsync();
         var farm = new HideoutStateSerializer().Deserialize<FarmState>(row.Data);
-        farm.Advance(deadline);
+        farm.Advance(HideoutBuildingEnum.Farm, deadline);
         row.Data = new HideoutStateSerializer().Serialize(farm);
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
@@ -222,6 +222,23 @@ public class JsonValueConverterTests
         var saved = await context.CharacterHideouts.SingleAsync();
 
         Assert.Equal(json, saved.Data);
+    }
+
+    [Fact]
+    public void MigratedStashJson_RestoresLegacyInventoryAtItsOriginalPositions()
+    {
+        const string json = """
+            {"level":3,"revision":0,"storage":{"items":[{"type":0,"count":0},{"type":400,"count":9}]}}
+            """;
+        var serializer = new HideoutStateSerializer();
+
+        var state = serializer.Deserialize<StashState>(json);
+        var restored = serializer.Deserialize<StashState>(serializer.Serialize(state));
+
+        Assert.Equal(72, restored.Capacity);
+        Assert.True(restored.Storage.Items[0].IsEmpty);
+        Assert.Equal(InventoryItemEnum.Wood, restored.Storage.Items[1].Type);
+        Assert.Equal(9, restored.Storage.Items[1].Count);
     }
 
     [Fact]

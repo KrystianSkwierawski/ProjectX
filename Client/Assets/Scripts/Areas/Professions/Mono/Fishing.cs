@@ -5,6 +5,7 @@ using Assets.Scripts.Areas.Character;
 using Assets.Scripts.Areas.Character.Enums;
 using Assets.Scripts.Areas.Character.Subscriptions;
 using Assets.Scripts.Areas.Character.UI;
+using Assets.Scripts.Areas.Hideout;
 using Assets.Scripts.Areas.Inventory.Enums;
 using Assets.Scripts.Areas.Shared.Enums;
 using Assets.Scripts.Areas.Shared.Extensions;
@@ -123,7 +124,7 @@ public class Fishing : NetworkBehaviour
     [ServerRpc]
     private void CheckLootServerRpc()
     {
-        if (!DungeonTravel.CanInteract(OwnerClientId) || DungeonTravel.GetInstanceId(OwnerClientId) != 0
+        if (!IsServerCastInCurrentLocation()
             || !GatheringTools.Require(Character, ExperienceTypeEnum.Fishing, false)
             || GatheringTools.GetTool(Character, ExperienceTypeEnum.Fishing) != _serverTool
             || !_active.Value || !_canFishOut.Value || _bait == null
@@ -175,7 +176,7 @@ public class Fishing : NetworkBehaviour
 
         if (IsServer)
         {
-            if (_active.Value && (!DungeonTravel.CanInteract(OwnerClientId)
+            if (_active.Value && (!IsServerCastInCurrentLocation()
                 || GatheringTools.GetTool(Character, ExperienceTypeEnum.Fishing) != _serverTool
                 || Vector3.Distance(transform.position, _serverPosition) > 0.15f
                 || Time.timeAsDouble > _serverExpiresAt))
@@ -191,6 +192,10 @@ public class Fishing : NetworkBehaviour
             CheckFishBrokeOff();
         }
     }
+
+    private bool IsServerCastInCurrentLocation() => DungeonTravel.CanInteract(OwnerClientId)
+        && _bait != null
+        && _bait.GetComponent<DungeonWorldObject>().InstanceId == DungeonTravel.GetInstanceId(OwnerClientId);
 
     private void LateUpdate()
     {
@@ -413,7 +418,7 @@ public class Fishing : NetworkBehaviour
     [ServerRpc]
     private void SpawnBaitServerRpc(Vector3 spawnPos)
     {
-        if (!DungeonTravel.CanInteract(OwnerClientId) || DungeonTravel.GetInstanceId(OwnerClientId) != 0
+        if (!DungeonTravel.CanInteract(OwnerClientId)
             || !GatheringTools.Require(Character, ExperienceTypeEnum.Fishing, false)
             || _active.Value || !TryGetNearestWater(out _, out var waterCollider)
             || !IsPointInsideBoundsHorizontalXZ(spawnPos, waterCollider.bounds)
@@ -436,6 +441,7 @@ public class Fishing : NetworkBehaviour
 
         _bait = _pool.Get();
         _bait.transform.SetPositionAndRotation(spawnPos, Quaternion.identity);
+        _bait.GetComponent<DungeonWorldObject>().InstanceId = DungeonTravel.GetInstanceId(OwnerClientId);
         var networkObject = _bait.GetComponent<NetworkObject>();
         networkObject.SpawnWithOwnership(OwnerClientId);
         _visibleBait.Value = networkObject;
@@ -575,6 +581,11 @@ public class Fishing : NetworkBehaviour
 
         foreach (var water in _waters)
         {
+            if (!CanFishIn(water))
+            {
+                continue;
+            }
+
             var col = water.GetComponent<Collider>();
             Vector3 closestPoint = (col != null) ? col.ClosestPoint(transform.position) : water.transform.position;
             float dist = Vector3.Distance(closestPoint, transform.position);
@@ -598,6 +609,26 @@ public class Fishing : NetworkBehaviour
         }
 
         return nearest != null && nearestCollider != null;
+    }
+
+    private bool CanFishIn(GameObject water)
+    {
+        var travel = GetComponent<DungeonTravel>();
+        var building = water.GetComponentInParent<HideoutBuilding>();
+
+        if (building == null)
+        {
+            return travel.CurrentInstanceId == 0 && water.scene.name == DungeonTravel.WorldScene;
+        }
+
+        if (building.BuildingId != HideoutBuildingEnum.FishingPond || !building.IsComplete)
+        {
+            return false;
+        }
+
+        return IsServer ? travel.CurrentRoom != null && building.InstanceId == travel.CurrentInstanceId
+            && building.transform.IsChildOf(travel.CurrentRoom.transform)
+            : travel.IsViewingHideout(building.InstanceId);
     }
 
     private Vector3 ClampAimAngle(float maxDegrees)
@@ -638,12 +669,16 @@ public class Fishing : NetworkBehaviour
     {
         spawn = Vector3.zero;
 
-        float start = Mathf.Clamp(_preferredCastDistance, _minCastDistance, _maxCastDistance);
+        // The pond can end before the world cast reaches its first sample.
+        const float pondStep = 0.25f;
+        var isHideoutPond = waterObject.GetComponentInParent<HideoutBuilding>()?.BuildingId == HideoutBuildingEnum.FishingPond;
+        var start = isHideoutPond ? pondStep : Mathf.Clamp(_preferredCastDistance, _minCastDistance, _maxCastDistance);
+        var step = isHideoutPond ? pondStep : _castDistanceStep;
         var bounds = waterCollider.bounds;
 
         Debug.Log($"TryFindSpawnPointInWater: bounds.min.y={bounds.min.y:F3}, bounds.max.y={bounds.max.y:F3}, startD={start}, maxD={_maxCastDistance}");
 
-        for (float d = start; d <= _maxCastDistance; d += _castDistanceStep)
+        for (float d = start; d <= _maxCastDistance; d += step)
         {
             var candidate = origin + aimDir * d;
             var rayStart = candidate + Vector3.up * _verticalRaycastHeight;

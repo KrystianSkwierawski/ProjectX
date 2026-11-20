@@ -401,7 +401,7 @@ namespace Assets.Scripts.Areas.Inventory.Mono
             ShowInventoryFull();
         }
 
-        private async UniTask ReloadInventoryAsync(bool playAddedItemSound = false)
+        internal async UniTask ReloadInventoryAsync(bool playAddedItemSound = false)
         {
             var networkLifetimeCancellationToken = GetNetworkLifetimeCancellationToken();
 
@@ -686,11 +686,11 @@ namespace Assets.Scripts.Areas.Inventory.Mono
             }
         }
 
-        private async UniTask ProcessInventoryUpdateAsync(UpdateInventorySubscriptionEvent e)
+        internal async UniTask<bool> ProcessInventoryUpdateAsync(UpdateInventorySubscriptionEvent e, bool refreshOwner = true)
         {
             try
             {
-                await ProcessInventoryUpdateCoreAsync(e);
+                return await ProcessInventoryUpdateCoreAsync(e, refreshOwner);
             }
             finally
             {
@@ -698,7 +698,7 @@ namespace Assets.Scripts.Areas.Inventory.Mono
             }
         }
 
-        private async UniTask ProcessInventoryUpdateCoreAsync(UpdateInventorySubscriptionEvent e)
+        private async UniTask<bool> ProcessInventoryUpdateCoreAsync(UpdateInventorySubscriptionEvent e, bool refreshOwner)
         {
             var networkLifetimeCancellationToken = GetNetworkLifetimeCancellationToken();
 
@@ -707,7 +707,7 @@ namespace Assets.Scripts.Areas.Inventory.Mono
                 RejectInventoryUpdate(e);
                 TradeController.NotifyInventoryLocked(OwnerClientId);
 
-                return;
+                return false;
             }
 
             if (!e.PersistInApi)
@@ -715,7 +715,7 @@ namespace Assets.Scripts.Areas.Inventory.Mono
                 SendInventoryUpdateToOwner(e.Request);
                 e.OnSucceeded?.Invoke();
 
-                return;
+                return true;
             }
 
             using var inventoryMutation = TradeServerState.TrackInventoryMutation(OwnerClientId);
@@ -740,7 +740,7 @@ namespace Assets.Scripts.Areas.Inventory.Mono
 
                     await ReconcileCharacterMutationAsync(e, playerSessionId, operationCancellationToken);
 
-                    return;
+                    return false;
                 }
 
                 if (CanUseNetworkLifetime(networkLifetimeCancellationToken))
@@ -774,7 +774,7 @@ namespace Assets.Scripts.Areas.Inventory.Mono
 
             if (!CanUseNetworkLifetime(networkLifetimeCancellationToken))
             {
-                return;
+                return false;
             }
 
             if (status != UpdateCharacterInventoryStatusEnum.Applied)
@@ -785,15 +785,19 @@ namespace Assets.Scripts.Areas.Inventory.Mono
                 {
                     SendInventoryFullToOwner();
                 }
-                else
+                else if (refreshOwner)
                 {
                     ReloadInventoryClientRpc(OwnerClientId.ToClientRpcParams());
                 }
 
-                return;
+                return false;
             }
 
-            SendInventoryUpdateToOwner(e.Request);
+            if (refreshOwner)
+            {
+                SendInventoryUpdateToOwner(e.Request);
+            }
+
             e.OnSucceeded?.Invoke();
 
             if (e.ResynchronizeCharacterOnRejected)
@@ -801,6 +805,8 @@ namespace Assets.Scripts.Areas.Inventory.Mono
                 ResynchronizeCharacterClientRpc(UserManager.Instance.Characters[OwnerClientId],
                     OwnerClientId.ToClientRpcParams());
             }
+
+            return true;
         }
 
         private async UniTask ReconcileCharacterMutationAsync(UpdateInventorySubscriptionEvent e,

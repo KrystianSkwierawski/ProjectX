@@ -6,6 +6,7 @@ using Assets.Scripts.Areas.Character.Enums;
 using Assets.Scripts.Areas.Character.Mono;
 using Assets.Scripts.Areas.Character.Subscriptions;
 using Assets.Scripts.Areas.Character.UI;
+using Assets.Scripts.Areas.Hideout;
 using Assets.Scripts.Areas.Shared.Enums;
 using Assets.Scripts.Areas.Shared.Mono;
 using Assets.Scripts.Areas.Shared.Subscriptions;
@@ -367,6 +368,12 @@ namespace Assets.Scripts.Areas.Professions.Mono
                 Debug.Log($"[Mining] Gathering completed; owner={OwnerClientId}, target={networkObject.NetworkObjectId}.");
 
                 var gameObject = networkObject.gameObject;
+
+                if (GetComponent<CharacterHideout>().TryHarvest(gameObject))
+                {
+                    return;
+                }
+
                 var playerSessionId = UserManager.Instance.GetPlayerSessionId(OwnerClientId);
 
                 CheckLootSubscription.Instance.Invoke(OwnerClientId.ToString(), new CheckLootSubscriptionEvent

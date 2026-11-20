@@ -1,6 +1,8 @@
 using System;
 using Assets.Scripts.Areas.Inventory.Enums;
 using Assets.Scripts.Areas.Shared.Mono;
+using Assets.Scripts.Areas.Hideout;
+using Assets.Scripts.Areas.Professions.Enums;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -195,6 +197,14 @@ namespace Assets.Scripts.Areas.Character.Mono
             }
 
             string tag = action == DuckActionEnum.Herbalism ? "Herbalism" : "Crafting";
+
+            if (action != DuckActionEnum.Herbalism && MatchesHideoutStation(action, position))
+            {
+                SetServer(action, 4.2f);
+
+                return;
+            }
+
             foreach (var collider in Physics.OverlapSphere(position, .35f))
             {
                 if (collider.CompareTag(tag) && DungeonWorldObject.SameInstance(gameObject, collider.gameObject))
@@ -205,6 +215,35 @@ namespace Assets.Scripts.Areas.Character.Mono
             }
 
             Debug.LogWarning($"[DuckAction] Rejected work presentation actor={NetworkObjectId}, action={action}: no matching work target.", this);
+        }
+
+        private bool MatchesHideoutStation(DuckActionEnum action, Vector3 position)
+        {
+            var travel = GetComponent<DungeonTravel>();
+            var room = travel?.CurrentRoom;
+
+            if (room == null || travel.CurrentSceneName != nameof(LocationEnum.HideoutScene))
+            {
+                return false;
+            }
+
+            var type = action switch
+            {
+                DuckActionEnum.Alchemy => CraftingRecipeTypeEnum.Alchemy,
+                DuckActionEnum.Cooking => CraftingRecipeTypeEnum.Cooking,
+                _ => CraftingRecipeTypeEnum.Blacksmithing
+            };
+
+            foreach (var station in room.GetComponentsInChildren<HideoutBuilding>())
+            {
+                if (station.IsComplete && station.InstanceId == travel.CurrentInstanceId && station.RecipeType == type
+                    && Vector3.Distance(station.transform.position, position) <= .35f)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private void SetServer(DuckActionEnum action, float duration)

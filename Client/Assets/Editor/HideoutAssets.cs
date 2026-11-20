@@ -21,17 +21,8 @@ namespace ProjectX.Editor
         [MenuItem("ProjectX/Create Hideout Blockout")]
         public static void Create()
         {
-            CreateFarm();
-            CreateRoom();
-            WirePlayer();
-            WireEntrance();
-
-            EditorBuildSettings.scenes = EditorBuildSettings.scenes
-                .Where(x => x.path != ScenePath).Concat(new[] { new EditorBuildSettingsScene(ScenePath, true) }).ToArray();
-            AssetDatabase.SaveAssets();
-            Validate();
+            HideoutExpansionAssets.Create();
         }
-
         private static void CreateFarm()
         {
             var root = new GameObject("Farm");
@@ -234,96 +225,7 @@ namespace ProjectX.Editor
 
         public static void Validate()
         {
-            var root = AssetDatabase.LoadAssetAtPath<GameObject>(RoomPath);
-            root.GetComponent<LocationEnvironment>().ValidateNavigation();
-            var building = root.GetComponentInChildren<HideoutBuilding>(true);
-            var spawners = building.GetComponentsInChildren<Spawner>(true);
-            var crops = new SerializedObject(building).FindProperty("_crops");
-
-            if (spawners.Length != 6)
-            {
-                throw new InvalidOperationException("Farm must contain six persistent slot spawners.");
-            }
-
-            if (crops.arraySize != 6)
-            {
-                throw new InvalidOperationException("Farm requires six seed/product/spawner definitions.");
-            }
-
-            for (var i = 0; i < crops.arraySize; i++)
-            {
-                if (crops.GetArrayElementAtIndex(i).FindPropertyRelative("Spawner").objectReferenceValue == null)
-                {
-                    throw new InvalidOperationException("Farm has a missing crop spawner reference.");
-                }
-            }
-
-            if (building.BuildingId != HideoutBuildingEnum.Farm)
-            {
-                throw new InvalidOperationException("Farm prefab must select Farm in its building enum.");
-            }
-
-            if (spawners.Any(x => x.gameObject.activeSelf))
-            {
-                throw new InvalidOperationException("Hideout must contain six initially inactive farm spawners.");
-            }
-
-            if (!root.GetComponentsInChildren<DungeonPortal>().Any(x => x.Destination == LocationEnum.EnvironmentScene))
-            {
-                throw new InvalidOperationException("Hideout return portal missing.");
-            }
-
-            Debug.Log("Hideout prefab, spawner, return portal and baked navigation validation passed.");
-
-            var preview = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(FarmPath));
-
-            try
-            {
-                var view = preview.GetComponent<HideoutBuilding>();
-                typeof(HideoutBuilding).GetMethod("Awake", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                    .Invoke(view, null);
-
-                var now = DateTimeOffset.UtcNow;
-                var definition = new HideoutBuildingDto { Id = view.BuildingId };
-                view.Apply(definition, now, false);
-
-                if (!view.CanBuild || preview.transform.Find("Content").gameObject.activeSelf)
-                {
-                    throw new InvalidOperationException("Unbuilt hideout projection failed.");
-                }
-
-                var station = preview.transform.Find("BuildStation").gameObject;
-                var ghost = Resources.Load<Material>("HideoutGhost");
-
-                if (!station.activeInHierarchy || !station.GetComponent<Collider>().enabled
-                    || station.GetComponent<Renderer>().sharedMaterial != ghost)
-                {
-                    throw new InvalidOperationException("Unbuilt hideout must have a clickable ghost preview.");
-                }
-
-                definition.BuildEndsAt = now.AddSeconds(20);
-                view.Apply(definition, now, false);
-                var countdown = preview.GetComponentInChildren<TMP_Text>(true);
-
-                if (view.CanBuild || !countdown.gameObject.activeSelf || countdown.text != "00:00:20"
-                    || countdown.transform.localPosition.y < 2 || countdown.fontSharedMaterial.GetFloat("_OutlineWidth") <= 0)
-                {
-                    throw new InvalidOperationException("Construction/countdown projection failed.");
-                }
-
-                view.Apply(definition, now.AddSeconds(21), true);
-
-                if (countdown.gameObject.activeSelf || preview.GetComponentInChildren<Spawner>(true).gameObject.activeInHierarchy)
-                {
-                    throw new InvalidOperationException("Empty completed farm must not spawn a free crop.");
-                }
-
-                Debug.Log("Hideout unbuilt, restored countdown, outline and completed projection checks passed.");
-            }
-            finally
-            {
-                UnityEngine.Object.DestroyImmediate(preview);
-            }
+            HideoutExpansionAssets.Validate();
         }
     }
 }

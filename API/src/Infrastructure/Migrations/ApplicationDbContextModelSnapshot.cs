@@ -501,32 +501,6 @@ namespace ProjectX.Infrastructure.Migrations
                     b.ToTable("CharacterSettings");
                 });
 
-            modelBuilder.Entity("ProjectX.Domain.Entities.CharacterStash", b =>
-                {
-                    b.Property<string>("ApplicationUserId")
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<short>("Count")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("smallint")
-                        .HasDefaultValue((short)64);
-
-                    b.Property<string>("Inventory")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTimeOffset>("ModDate")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<long>("Revision")
-                        .IsConcurrencyToken()
-                        .HasColumnType("bigint");
-
-                    b.HasKey("ApplicationUserId");
-
-                    b.ToTable("CharacterStashes");
-                });
-
             modelBuilder.Entity("ProjectX.Domain.Entities.CharacterTransform", b =>
                 {
                     b.Property<int>("Id")
@@ -914,15 +888,6 @@ namespace ProjectX.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Character");
-                });
-
-            modelBuilder.Entity("ProjectX.Domain.Entities.CharacterStash", b =>
-                {
-                    b.HasOne("ProjectX.Infrastructure.Identity.ApplicationUser", null)
-                        .WithOne()
-                        .HasForeignKey("ProjectX.Domain.Entities.CharacterStash", "ApplicationUserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
                 });
 
             modelBuilder.Entity("ProjectX.Domain.Entities.CharacterTransform", b =>

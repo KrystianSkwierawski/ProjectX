@@ -10,8 +10,8 @@ public class CharacterStashes : EndpointGroupBase
     public override void Map(RouteGroupBuilder groupBuilder)
     {
         groupBuilder.MapPost(AccessCharacterStash)
-            .WithSummary("Access the account stash")
-            .WithDescription("Reads or atomically transfers, moves or splits stacks for the session-bound character and account; updates Collect progress.")
+            .WithSummary("Access the character's hideout stash")
+            .WithDescription("Requires a completed hideout stash. Reads or atomically transfers, moves or splits the session-bound character's stacks and updates active Collect progress.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .RequireAuthorization(AuthorizationPolicies.ServerPlayerSession);

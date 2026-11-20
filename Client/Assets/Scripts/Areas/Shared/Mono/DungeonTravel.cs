@@ -428,6 +428,7 @@ namespace Assets.Scripts.Areas.Shared.Mono
             GetComponent<Assets.Scripts.Areas.Professions.Mono.Lumberjack>().CancelForTravel();
             GetComponent<Assets.Scripts.Areas.Professions.Mono.Herbalism>().CancelForTravel();
             GetComponent<Assets.Scripts.Areas.Professions.Mono.Fishing>().CancelForTravel();
+            GetComponent<Assets.Scripts.Areas.Inventory.Mono.CharacterStash>().Close();
             MerchantUI.Instance.Hide();
             CursorUI.Instance.ShowDefault();
 
@@ -479,7 +480,7 @@ namespace Assets.Scripts.Areas.Shared.Mono
                 if (location == LocationEnum.HideoutScene)
                 {
                     GetComponent<Assets.Scripts.Areas.Hideout.CharacterHideout>()
-                        .RestoreRoom(hideoutJson, Time.realtimeSinceStartupAsDouble - receivedAt);
+                        .RestoreRoom(hideoutJson, instanceId, Time.realtimeSinceStartupAsDouble - receivedAt);
                 }
 
                 Debug.Log($"Location loaded. Location: {location}, TransitionId: {transitionId}, EnvironmentSceneLoaded: {SceneManager.GetSceneByName(WorldScene).isLoaded}.");

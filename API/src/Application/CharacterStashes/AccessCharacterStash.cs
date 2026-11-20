@@ -1,10 +1,12 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using ProjectX.Application.CharacterInventories.Queries.GetCharacterInventory;
 using ProjectX.Application.Common.Extensions;
 using ProjectX.Application.Common.Interfaces;
 using ProjectX.Domain.Entities;
 using ProjectX.Domain.Enums;
+using ProjectX.Domain.Hideouts;
 using ProjectX.Domain.Inventory;
 
 namespace ProjectX.Application.CharacterStashes;
@@ -21,7 +23,8 @@ public record AccessCharacterStashCommand(
     public override string ToString() => $"Stash {{ Operation = {Operation}, Revision = {Revision}, SourceIndex = {SourceIndex} }}";
 }
 
-public class AccessCharacterStashCommandHandler(IApplicationDbContext context, ICurrentUserService currentUser)
+public class AccessCharacterStashCommandHandler(IApplicationDbContext context, ICurrentUserService currentUser,
+    TimeProvider time, IHideoutStateSerializer stateSerializer, ILogger<AccessCharacterStashCommandHandler> logger)
     : IRequestHandler<AccessCharacterStashCommand, CharacterStashDto>
 {
     public async Task<CharacterStashDto> Handle(AccessCharacterStashCommand request, CancellationToken cancellationToken)
@@ -33,10 +36,21 @@ public class AccessCharacterStashCommandHandler(IApplicationDbContext context, I
             .Where(x => x.Character.ApplicationUserId == userId)
             .SingleOrNotFoundAsync("character inventory", cancellationToken);
 
-        var stash = await context.CharacterStashes.Where(x => x.ApplicationUserId == userId)
+        var building = await context.CharacterHideouts
+            .Where(x => x.CharacterId == characterId && x.HideoutBuildingTypeId == HideoutBuildingEnum.Stash)
             .SingleOrDefaultAsync(cancellationToken);
-        var isNew = stash == null;
-        stash ??= new CharacterStash { ApplicationUserId = userId };
+
+        var now = time.GetUtcNow();
+
+        if (building == null || building.IsUnderConstruction(now))
+        {
+            logger.LogInformation("Stash {Operation} unavailable. CharacterId: {CharacterId}", request.Operation, characterId);
+
+            return new() { Status = StashStatusEnum.Changed };
+        }
+
+        var stash = stateSerializer.Deserialize<StashState>(building.Data);
+        stash.CompleteUpgrade(now);
 
         if (request.Operation == StashOperationEnum.Read)
         {
@@ -45,11 +59,14 @@ public class AccessCharacterStashCommandHandler(IApplicationDbContext context, I
 
         if (request.Revision != stash.Revision)
         {
+            logger.LogInformation("Stash {Operation} rejected due to revision mismatch. CharacterId: {CharacterId}",
+                request.Operation, characterId);
+
             return new() { Status = StashStatusEnum.Changed };
         }
 
         var inventory = characterInventory.Inventory.Clone();
-        var storage = stash.Inventory.Clone();
+        var storage = stash.Storage;
         var source = request.Operation == StashOperationEnum.Deposit ? inventory : storage;
 
         if (request.SourceIndex < 0 || request.SourceIndex >= source.Items.Count
@@ -57,43 +74,48 @@ public class AccessCharacterStashCommandHandler(IApplicationDbContext context, I
             || source.Items[request.SourceIndex].Type != request.ExpectedType
             || source.Items[request.SourceIndex].Count != request.ExpectedCount)
         {
+            logger.LogInformation("Stash {Operation} rejected due to changed source. CharacterId: {CharacterId}, Slot: {Slot}",
+                request.Operation, characterId, request.SourceIndex);
+
             return new() { Status = StashStatusEnum.Changed };
         }
 
         var capacity = Math.Max(characterInventory.Count, inventory.Items.Count);
         var applied = request.Operation switch
         {
-            StashOperationEnum.Deposit => inventory.TransferTo(storage, request.SourceIndex, stash.Count, request.TargetIndex),
+            StashOperationEnum.Deposit => inventory.TransferTo(storage, request.SourceIndex, stash.Capacity, request.TargetIndex),
             StashOperationEnum.Withdraw => storage.TransferTo(inventory, request.SourceIndex, capacity, request.TargetIndex),
-            StashOperationEnum.Split => storage.Split(request.SourceIndex, stash.Count),
-            StashOperationEnum.Move when request.TargetIndex.HasValue => storage.Move(request.SourceIndex, request.TargetIndex.Value, stash.Count),
+            StashOperationEnum.Split => storage.Split(request.SourceIndex, stash.Capacity),
+            StashOperationEnum.Move when request.TargetIndex.HasValue => storage.Move(request.SourceIndex, request.TargetIndex.Value, stash.Capacity),
             _ => false
         };
 
         if (!applied)
         {
+            logger.LogInformation("Stash {Operation} rejected. CharacterId: {CharacterId}, Slot: {Slot}",
+                request.Operation, characterId, request.SourceIndex);
+
             return new() { Status = StashStatusEnum.Full };
         }
 
-        var quests = await context.CharacterQuests
-            .Include(x => x.Quest)
-            .Where(x => x.CharacterId == characterId)
-            .Where(x => x.Status == CharacterQuestStatusEnum.Accepted || x.Status == CharacterQuestStatusEnum.Finished)
-            .ToArrayAsync(cancellationToken);
-
-        foreach (var quest in quests)
+        if (request.Operation is StashOperationEnum.Deposit or StashOperationEnum.Withdraw)
         {
-            quest.SynchronizeInventory(inventory);
+            var quests = await context.CharacterQuests
+                .Include(x => x.Quest)
+                .Where(x => x.CharacterId == characterId)
+                .Where(x => x.Status == CharacterQuestStatusEnum.Accepted || x.Status == CharacterQuestStatusEnum.Finished)
+                .ToArrayAsync(cancellationToken);
+
+            foreach (var quest in quests)
+            {
+                quest.SynchronizeInventory(inventory);
+            }
+
+            characterInventory.Inventory = inventory;
         }
 
-        characterInventory.Inventory = inventory;
-        stash.Inventory = storage;
         stash.Revision++;
-
-        if (isNew)
-        {
-            context.CharacterStashes.Add(stash);
-        }
+        building.Data = stateSerializer.Serialize(stash);
 
         try
         {
@@ -101,27 +123,23 @@ public class AccessCharacterStashCommandHandler(IApplicationDbContext context, I
         }
         catch (DbUpdateConcurrencyException)
         {
+            logger.LogInformation("Stash {Operation} lost a concurrent update. CharacterId: {CharacterId}",
+                request.Operation, characterId);
+
             return new() { Status = StashStatusEnum.Changed };
         }
-        catch (DbUpdateException) when (isNew)
-        {
-            // Concurrent first access from another character on this account.
-            if (await context.CharacterStashes.AsNoTracking().Where(x => x.ApplicationUserId == userId).AnyAsync(cancellationToken))
-            {
-                return new() { Status = StashStatusEnum.Changed };
-            }
 
-            throw;
-        }
+        logger.LogInformation("Stash {Operation} applied. CharacterId: {CharacterId}, Revision: {Revision}",
+            request.Operation, characterId, stash.Revision);
 
         return Snapshot(stash, characterInventory);
     }
 
-    private static CharacterStashDto Snapshot(CharacterStash stash, CharacterInventory inventory) => new()
+    private static CharacterStashDto Snapshot(StashState stash, CharacterInventory inventory) => new()
     {
         Revision = stash.Revision,
-        Count = stash.Count,
-        Inventory = ToDto(stash.Inventory),
+        Count = (short)stash.Capacity,
+        Inventory = ToDto(stash.Storage),
         CharacterInventory = new CharacterInventoryDto
         {
             CharacterId = inventory.Id,
@@ -132,6 +150,8 @@ public class AccessCharacterStashCommandHandler(IApplicationDbContext context, I
 
     private static InventoryDto ToDto(InventoryState state) => new()
     {
-        Items = state.Items.Select(x => new InventoryItemDto { Type = x.Type, Count = x.Count }).ToArray()
+        Items = state.Items
+            .Select(x => new InventoryItemDto { Type = x.Type, Count = x.Count })
+            .ToArray()
     };
 }

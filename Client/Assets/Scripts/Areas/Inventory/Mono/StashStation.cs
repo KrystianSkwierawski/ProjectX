@@ -1,3 +1,4 @@
+using Assets.Scripts.Areas.Hideout;
 using UnityEngine;
 
 namespace Assets.Scripts.Areas.Inventory.Mono
@@ -6,18 +7,15 @@ namespace Assets.Scripts.Areas.Inventory.Mono
     {
         public const float InteractionDistance = 5f;
 
-        public static StashStation Instance { get; private set; }
+        public HideoutBuilding Building => GetComponentInParent<HideoutBuilding>();
 
-        private void OnEnable()
+        public bool IsAvailable
         {
-            Instance = this;
-        }
-
-        private void OnDisable()
-        {
-            if (Instance == this)
+            get
             {
-                Instance = null;
+                var building = Building;
+
+                return building != null && building.BuildingId == HideoutBuildingEnum.Stash && building.IsComplete;
             }
         }
 

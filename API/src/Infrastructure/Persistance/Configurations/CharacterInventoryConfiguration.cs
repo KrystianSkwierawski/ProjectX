@@ -49,7 +49,7 @@ public class CharacterInventoryConfiguration : IEntityTypeConfiguration<Characte
             inventory => Copy(inventory));
     }
 
-    private static string Serialize(InventoryState inventory)
+    internal static string Serialize(InventoryState inventory)
     {
         var items = inventory.Items
             .Select(slot => new PersistedInventorySlot(slot.Type, slot.Count))
@@ -58,7 +58,7 @@ public class CharacterInventoryConfiguration : IEntityTypeConfiguration<Characte
         return JsonSerializer.Serialize(new PersistedInventory(items), SerializerOptions);
     }
 
-    private static InventoryState Deserialize(string value)
+    internal static InventoryState Deserialize(string value)
     {
         using var document = JsonDocument.Parse(value);
         var items = document.RootElement.ValueKind switch
