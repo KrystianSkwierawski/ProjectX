@@ -1,0 +1,18 @@
+{
+  "text": "Every time I need copper ore, I have just used the last piece. Bring me two pieces for a small reserve. I expect it to last right up until I need copper ore again.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Every time I need copper ore, I have just used the last piece."
+    },
+    {
+      "startSample": 90198,
+      "text": "Bring me two pieces for a small reserve."
+    },
+    {
+      "startSample": 148396,
+      "text": "I expect it to last right up until I need copper ore again."
+    }
+  ]
+}

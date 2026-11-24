@@ -321,5 +321,9 @@
     "HideoutResourceSlots": "Resource slots",
     "HideoutStashCapacity": "Storage slots",
     "HideoutResourceReady": "Ready to gather",
-    "HideoutResourceRegrowing": "Regrowing"
+    "HideoutResourceRegrowing": "Regrowing",
+    "QuestVoiceResume": "Resume",
+    "QuestVoicePause": "Pause",
+    "QuestVoiceSkip": "Skip",
+    "HelpQuestVoice": "Quest narration\nThe text changes as the narrator reads. Pause or resume below. Select × to skip the current line."
 }

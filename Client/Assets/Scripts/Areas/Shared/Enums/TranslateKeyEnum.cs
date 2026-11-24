@@ -402,5 +402,9 @@ namespace Assets.Scripts.Areas.Shared.Enums
         HideoutStashCapacity,
         HideoutResourceReady,
         HideoutResourceRegrowing,
+        QuestVoiceResume,
+        QuestVoicePause,
+        QuestVoiceSkip,
+        HelpQuestVoice,
     }
 }

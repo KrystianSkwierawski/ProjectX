@@ -1,0 +1,14 @@
+{
+  "text": "To już wszystko. Jedna lista mniej do zapamiętania.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "To już wszystko."
+    },
+    {
+      "startSample": 39254,
+      "text": "Jedna lista mniej do zapamiętania."
+    }
+  ]
+}

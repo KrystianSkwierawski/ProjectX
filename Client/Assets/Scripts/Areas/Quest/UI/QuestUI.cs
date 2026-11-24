@@ -72,6 +72,7 @@ namespace Assets.Scripts.Areas.Quest.UI
 
         private ObjectPool<QuestLogPoolObject> _questLogObjectPool;
         private ScrollRect _descriptionScroll;
+        private QuestVoiceUI _voice;
         private float _nextRequirementRefresh;
         private Transform _requirements;
         private Transform _rewards;
@@ -103,6 +104,9 @@ namespace Assets.Scripts.Areas.Quest.UI
             _logWidth = ((RectTransform)QuestLog.transform).sizeDelta.x;
 
             QuestAcceptButton = QuestCanvas.transform.Find("Quest/AcceptButton").GetComponent<Button>();
+            _voice = QuestCanvas.AddComponent<QuestVoiceUI>();
+            _voice.Bind((RectTransform)QuestCanvas.transform.Find("QuestVoice"));
+
             Material001 = Resources.Load<Material>("Materials/Material.001");
             Material002 = Resources.Load<Material>("Materials/Material.002");
 
@@ -395,9 +399,9 @@ namespace Assets.Scripts.Areas.Quest.UI
         {
             var quest = DisplayedNpc.Quest;
             var status = DisplayedNpc.CharacterQuest?.Status;
+            var turnIn = status == CharacterQuestStatusEnum.Finished;
 
-            QuestDescriptionText.text = status == CharacterQuestStatusEnum.Finished
-                ? quest.CompleteDescription : quest.Description;
+            QuestDescriptionText.text = turnIn ? quest.CompleteDescription : quest.Description;
 
             QuestAcceptButton.interactable = status != CharacterQuestStatusEnum.Accepted && status != CharacterQuestStatusEnum.Completed;
             QuestAcceptButtonText.text = TranslateManager.Instance.GetByKey(status == CharacterQuestStatusEnum.Finished
@@ -408,6 +412,20 @@ namespace Assets.Scripts.Areas.Quest.UI
                 refresh();
             }
         }
+
+        internal void EnqueueVoice(QuestEnum questId, bool turnIn)
+        {
+            var quest = QuestManager.Instance.Quests
+                .Where(x => x.Id == questId)
+                .FirstOrDefault();
+
+            if (quest != null)
+            {
+                _voice?.Enqueue(quest, turnIn);
+            }
+        }
+
+        internal void ClearVoice() => _voice?.Clear();
 
         private void ClearDetails()
         {
@@ -441,7 +459,7 @@ namespace Assets.Scripts.Areas.Quest.UI
         {
             DisplayedNpc = null;
 
-            if (Quest.activeSelf)
+            if (Quest != null && Quest.activeSelf)
             {
                 Quest.SetActive(false);
             }

@@ -11,6 +11,7 @@ ChillDuck (repository name: ProjectX) is intended as a relaxed MMORPG with grind
 - Health potions heal up to 20 without consumption at full health. Strength and Speed potions grant refreshable, non-stacking runtime `+20` buffs for 60 seconds and expose timers/previews.
 - Parties are ephemeral server state with invitations, leadership, membership, live health/level updates, and shared enemy rewards. Eligible nearby members split Main EXP and independently receive loot and Kill-quest credit.
 - Friends are persistent character relationships with invitations, online state, removal, and exact-name private whispers.
+- Confirmed quest acceptances and turn-ins queue bundled Polish or English narration in the selected character language. The HUD shows one timed passage at a time above the casting and action bars, with pause and resume, a help tooltip, and a close button that skips the current narration. Closing the NPC dialog leaves playback running while the player continues playing.
 - Player trade shows bilateral offers, per-side lock, and two-party confirmation. It either atomically commits both inventories or cancels/fails without transferring anything; max-stack and capacity rules remain authoritative.
 
 ## Trade UI Contract

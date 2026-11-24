@@ -1,0 +1,18 @@
+{
+  "text": "Obiad gotowy. Reszta może zaczekać do końca obiadu. Tak jak powinna.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Obiad gotowy."
+    },
+    {
+      "startSample": 36950,
+      "text": "Reszta może zaczekać do końca obiadu."
+    },
+    {
+      "startSample": 104364,
+      "text": "Tak jak powinna."
+    }
+  ]
+}

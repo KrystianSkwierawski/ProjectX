@@ -1,0 +1,14 @@
+{
+  "text": "Rozpraw się z dwiema fasolkami i przynieś dwie puszki oraz jedną rybę. Wolę załatwić te drobne sprawy razem, niż przypominać sobie o każdej osobno.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Rozpraw się z dwiema fasolkami i przynieś dwie puszki oraz jedną rybę."
+    },
+    {
+      "startSample": 114518,
+      "text": "Wolę załatwić te drobne sprawy razem, niż przypominać sobie o każdej osobno."
+    }
+  ]
+}

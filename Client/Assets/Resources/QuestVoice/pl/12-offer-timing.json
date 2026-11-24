@@ -1,0 +1,18 @@
+{
+  "text": "Potrzebuję dwóch fioletowych sztab do zapasów rzemieślniczych. Sztab, nie rudy: próbuję zacząć projekt bez rozpoczynania najpierw trzech innych prac. Przynieś dwie, a skreślę przygotowania z listy.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Potrzebuję dwóch fioletowych sztab do zapasów rzemieślniczych."
+    },
+    {
+      "startSample": 89430,
+      "text": "Sztab, nie rudy: próbuję zacząć projekt bez rozpoczynania najpierw trzech innych prac."
+    },
+    {
+      "startSample": 216492,
+      "text": "Przynieś dwie, a skreślę przygotowania z listy."
+    }
+  ]
+}

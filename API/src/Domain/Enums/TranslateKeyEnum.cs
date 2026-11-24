@@ -301,4 +301,8 @@ public enum TranslateKeyEnum
     HideoutStashCapacity,
     HideoutResourceReady,
     HideoutResourceRegrowing,
+    QuestVoiceResume,
+    QuestVoicePause,
+    QuestVoiceSkip,
+    HelpQuestVoice,
 }

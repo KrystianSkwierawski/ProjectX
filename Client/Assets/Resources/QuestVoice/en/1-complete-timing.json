@@ -1,0 +1,18 @@
+{
+  "text": "Two fewer interruptions. I might even finish something before my next break. No promises.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Two fewer interruptions."
+    },
+    {
+      "startSample": 41814,
+      "text": "I might even finish something before my next break."
+    },
+    {
+      "startSample": 108460,
+      "text": "No promises."
+    }
+  ]
+}

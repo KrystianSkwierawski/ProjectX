@@ -1,0 +1,22 @@
+{
+  "text": "Two white bars. I wrote it down this time, because going from memory has left me with plenty of everything except what I need. Bring me the bars and we can call this an organised afternoon.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Two white bars."
+    },
+    {
+      "startSample": 35414,
+      "text": "I wrote it down this time, because going from memory has left me with plenty of everything except"
+    },
+    {
+      "startSample": 148353,
+      "text": "what I need."
+    },
+    {
+      "startSample": 175319,
+      "text": "Bring me the bars and we can call this an organised afternoon."
+    }
+  ]
+}

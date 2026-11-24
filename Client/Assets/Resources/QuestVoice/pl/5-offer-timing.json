@@ -1,0 +1,22 @@
+{
+  "text": "Brakuje mi dwóch brył białej rudy. Liczyłem dwa razy, na wypadek gdyby liczenie było tańsze od kolejnej wyprawy po rudę. Nie pomogło. Przynieś brakujące bryły, żebym mógł zająć się wytopem.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Brakuje mi dwóch brył białej rudy."
+    },
+    {
+      "startSample": 63062,
+      "text": "Liczyłem dwa razy, na wypadek gdyby liczenie było tańsze od kolejnej wyprawy po rudę."
+    },
+    {
+      "startSample": 187308,
+      "text": "Nie pomogło."
+    },
+    {
+      "startSample": 221954,
+      "text": "Przynieś brakujące bryły, żebym mógł zająć się wytopem."
+    }
+  ]
+}

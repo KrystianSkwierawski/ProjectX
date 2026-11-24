@@ -1,0 +1,22 @@
+{
+  "text": "Potrzebuję dwóch brył fioletowej rudy do ćwiczenia wytopu. Doskonalenie techniki brzmi lepiej niż robienie kolejny raz tego samego, ale jedno i drugie wymaga materiałów. Przynieś dwie bryły, a mogę zaczynać.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Potrzebuję dwóch brył fioletowej rudy do ćwiczenia wytopu."
+    },
+    {
+      "startSample": 86358,
+      "text": "Doskonalenie techniki brzmi lepiej niż robienie kolejny raz tego samego,"
+    },
+    {
+      "startSample": 191617,
+      "text": "ale jedno i drugie wymaga materiałów."
+    },
+    {
+      "startSample": 257751,
+      "text": "Przynieś dwie bryły, a mogę zaczynać."
+    }
+  ]
+}

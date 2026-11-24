@@ -1,0 +1,14 @@
+{
+  "text": "Deal with two beans and bring two cans and one fish. I would rather finish these small jobs together than keep remembering them separately.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Deal with two beans and bring two cans and one fish."
+    },
+    {
+      "startSample": 78422,
+      "text": "I would rather finish these small jobs together than keep remembering them separately."
+    }
+  ]
+}

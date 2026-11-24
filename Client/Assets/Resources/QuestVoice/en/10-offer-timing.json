@@ -1,0 +1,22 @@
+{
+  "text": "Snacking while working is convenient, but apparently it does not count as a proper meal every time. Bring me two cooked fish. I will even sit down to eat them. A full lunch break, very ambitious.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Snacking while working is convenient, but apparently it does not count as a proper meal every time."
+    },
+    {
+      "startSample": 119638,
+      "text": "Bring me two cooked fish."
+    },
+    {
+      "startSample": 160428,
+      "text": "I will even sit down to eat them."
+    },
+    {
+      "startSample": 213250,
+      "text": "A full lunch break, very ambitious."
+    }
+  ]
+}

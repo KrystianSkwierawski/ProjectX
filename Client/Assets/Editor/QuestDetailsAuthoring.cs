@@ -1,3 +1,4 @@
+using System.IO;
 using System.Reflection;
 using Assets.Scripts.Areas.Character;
 using Assets.Scripts.Areas.Inventory;
@@ -13,6 +14,7 @@ using Assets.Scripts.Areas.Shared.Mono;
 using Assets.Scripts.Areas.Shared.UI;
 using System;
 using Assets.Scripts.Areas.Quest.UI;
+using Newtonsoft.Json.Linq;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -194,6 +196,15 @@ namespace ProjectX.Editor
             UserManager.Instance.SetCharacterLanguage(LanguageEnum.en);
             ui.Start();
             ui.Quest.SetActive(true);
+
+            var voice = ui.QuestCanvas.GetComponent<QuestVoiceUI>();
+            var voiceSource = ui.QuestCanvas.GetComponent<AudioSource>();
+            var voicePanel = (RectTransform)ui.QuestCanvas.transform.Find("QuestVoice");
+            var voiceText = voicePanel.Find("Description").GetComponent<TMP_Text>();
+            var pauseLabel = voicePanel.Find("Pause/Text").GetComponent<TMP_Text>();
+            var help = voicePanel.Find("Help").GetComponent<WindowHelpUI>();
+            var close = voicePanel.Find("Close").GetComponent<Button>();
+
             var npc = new GameObject("QuestValidationNpc").AddComponent<QuestNpc>();
             npc.Quest = new QuestDto
             {
@@ -228,10 +239,11 @@ namespace ProjectX.Editor
             Require(content.Find("Rewards").childCount == 3, "EXP, currency and item slots");
             Require(!ui.QuestAcceptButton.interactable, "Accepted quest is read-only");
             Require(ui.QuestDescriptionText.text == npc.Quest.Description, "Accepted quest description");
+            Require(!voicePanel.gameObject.activeSelf && voiceSource.clip == null, "Showing quest details does not enqueue voice");
             var logText = (string)typeof(QuestUI).GetMethod("FormatProgress", BindingFlags.Static | BindingFlags.NonPublic)
                 .Invoke(null, new object[] { npc.Quest, npc.CharacterQuest });
 
-            Require(logText.StartsWith("Field supplies\n- ") && logText.Split('\n').Length == 4,
+            Require(logText.StartsWith("Field supplies\n<size=85%><color=#") && logText.Split('\n').Length == 4,
                 "Quest log title and objective lines");
             var label = content.Find("Requirements").GetChild(0).Find("Label").GetComponent<TextMeshProUGUI>();
             Require(label.text.EndsWith("1/2") && label.color == ColorUI.White, "Missing requirements");
@@ -250,6 +262,7 @@ namespace ProjectX.Editor
 
             Require(ui.QuestDescriptionText.text == npc.Quest.Description, "Description restored after regression");
             Require(!ui.QuestAcceptButton.interactable, "Regressed quest cannot be completed");
+            Require(voiceSource.clip == null, "Refreshing quest progress does not enqueue voice");
 
             npc.CharacterQuest.Status = CharacterQuestStatusEnum.Finished;
             Invoke(ui, "RefreshRequirements");
@@ -258,6 +271,7 @@ namespace ProjectX.Editor
             canvas.GetComponent<CanvasScaler>().enabled = false;
             canvas.renderMode = RenderMode.WorldSpace;
             var canvasRect = (RectTransform)canvas.transform;
+            voicePanel.gameObject.SetActive(true);
 
             foreach (var language in new[] { LanguageEnum.en, LanguageEnum.pl })
             {
@@ -268,11 +282,13 @@ namespace ProjectX.Editor
                 var expectedAction = TranslateManager.Instance.GetByKey(TranslateKeyEnum.QuestObjectiveCollect);
                 var expectedTarget = TranslateManager.Instance.GetByKey(TranslateKeyEnum.CanObjectiveTarget);
                 Require(label.text == $"{expectedAction} {expectedTarget} 2/2", "Localized objective");
+                pauseLabel.text = TranslateManager.Instance.GetByKey(TranslateKeyEnum.QuestVoicePause);
 
                 foreach (var size in new[] { new Vector2(1920, 1080), new Vector2(1280, 720), new Vector2(720, 1280), new Vector2(480, 900) })
                 {
                     canvasRect.sizeDelta = size;
                     Invoke(ui, "RefreshPanelBounds");
+                    Invoke(voice, "RefreshLayout");
                     Canvas.ForceUpdateCanvases();
                     LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)ui.Quest.transform);
                     LayoutRebuilder.ForceRebuildLayoutImmediate(content);
@@ -290,6 +306,16 @@ namespace ProjectX.Editor
                     var panelBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(canvasRect, ui.Quest.transform);
                     Require(panelBounds.min.x >= canvasRect.rect.xMin - 1 && panelBounds.max.x <= canvasRect.rect.xMax + 1,
                         "Panel stays inside narrow canvas");
+                    var voiceBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(canvasRect, voicePanel);
+                    Require(voiceBounds.min.x >= canvasRect.rect.xMin && voiceBounds.max.x <= canvasRect.rect.xMax
+                        && voiceBounds.min.y >= canvasRect.rect.yMin && voiceBounds.max.y <= canvasRect.rect.yMax,
+                        "Narration stays within the canvas");
+                    Require(voiceText.rectTransform.rect.height > 0 && pauseLabel.preferredWidth <= pauseLabel.rectTransform.rect.width,
+                        "Narration text and the localized pause control fit");
+                    Require(help != null && close != null && voicePanel.GetComponentInChildren<ScrollRect>(true) == null,
+                        "Narration uses the standard help tooltip, a close control, and a fixed text area");
+                    Require(voicePanel.GetSiblingIndex() < ui.Quest.transform.GetSiblingIndex(),
+                        "The narration panel cannot block quest actions when the two panels overlap");
                     var requirementsGap = SectionGap(content, "RequirementsTitle", "Requirements");
                     var rewardsGap = SectionGap(content, "RewardsTitle", "Rewards");
                     Require(Mathf.Abs(requirementsGap - rewardsGap) < 1, "Equal heading-to-content spacing");
@@ -312,6 +338,11 @@ namespace ProjectX.Editor
             }
 
             ValidateLootLayout(ui, inventory, canvasRect);
+            ValidateVoiceActionBarLayout(voice, voicePanel, canvasRect);
+            ValidateVoiceDocking(voice, voicePanel, canvasRect);
+            ValidateVoiceHeader(voicePanel, canvasRect.Find("DamageMeter"));
+            ValidateVoiceScreenScaling(voice, voicePanel, voiceText, canvas);
+            ValidateQuestVoiceClips(voicePanel, voiceText);
 
             if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
             {
@@ -328,7 +359,282 @@ namespace ProjectX.Editor
                 Capture((RectTransform)ui.Quest.transform, "Logs/quest-panel-bottom.png");
             }
 
-            Debug.Log("QUEST_DETAILS_VALIDATED: collect counts, rewards, button states, PL/EN, landscape and portrait layouts.");
+            ui.Hide();
+            Require(voicePanel.gameObject.activeSelf && !ui.Quest.activeSelf, "The narration panel is independent of the quest dialog");
+
+            Debug.Log("QUEST_DETAILS_VALIDATED: collect counts, rewards, button states, PL/EN voice clips, landscape and portrait layouts.");
+        }
+
+        private static void ValidateVoiceActionBarLayout(QuestVoiceUI voice, RectTransform voicePanel, RectTransform canvas)
+        {
+            var actionRoot = GameObject.Find("ActionBarsCanvas");
+            var castRoot = GameObject.Find("ProgressBarCanvas");
+            var actions = actionRoot.GetComponent<ActionBarsUI>();
+            var bar = (RectTransform)actionRoot.transform.Find("ActionBars");
+            var cast = (RectTransform)castRoot.transform.Find("ProgressBar");
+            var border = (RectTransform)castRoot.transform.Find("ProgressBarBorder");
+            var actionCanvas = actionRoot.GetComponent<Canvas>();
+            var castCanvas = castRoot.GetComponent<Canvas>();
+            var originalSize = canvas.sizeDelta;
+
+            typeof(ActionBarsUI).GetField("_bar", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(actions, bar);
+            typeof(ActionBarsUI).GetField("_layout", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(actions, bar.GetComponent<GridLayoutGroup>());
+            typeof(ActionBarsUI).GetField("_castBar", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(actions, cast);
+            typeof(ActionBarsUI).GetField("_castBarBorder", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(actions, border);
+
+            AlignValidationCanvas(actionCanvas, canvas);
+            AlignValidationCanvas(castCanvas, canvas);
+
+            foreach (var size in new[] { new Vector2(1920, 1080), new Vector2(1280, 720), new Vector2(720, 1280), new Vector2(480, 900) })
+            {
+                canvas.sizeDelta = size;
+                ((RectTransform)actionCanvas.transform).sizeDelta = size;
+                ((RectTransform)castCanvas.transform).sizeDelta = size;
+                Invoke(actions, "RefreshLayout");
+                Canvas.ForceUpdateCanvases();
+
+                var actionBounds = BoundsInCanvas(canvas, bar);
+                var castBounds = BoundsInCanvas(canvas, cast);
+                var borderBounds = BoundsInCanvas(canvas, border);
+
+                Require(Vector3.Distance(castBounds.min, borderBounds.min) < 1
+                    && Vector3.Distance(castBounds.max, borderBounds.max) < 1,
+                    $"Cast fill and border stay aligned at {size}");
+                Require(borderBounds.min.y >= actionBounds.max.y + 1,
+                    $"Cast bar stays above action bars at {size}");
+
+                foreach (var castVisible in new[] { true, false })
+                {
+                    castRoot.SetActive(castVisible);
+                    Invoke(voice, "RefreshLayout");
+                    Canvas.ForceUpdateCanvases();
+
+                    var voiceBounds = BoundsInCanvas(canvas, voicePanel);
+
+                    Require(Mathf.Abs(voiceBounds.center.x - canvas.rect.center.x) < 1,
+                        $"Narration stays centered at {size}, cast visible={castVisible}");
+                    Require(voiceBounds.min.y >= borderBounds.max.y + 1,
+                        $"Narration reserves space above the cast bar at {size}, cast visible={castVisible}");
+                    Require(voiceBounds.min.x >= canvas.rect.xMin && voiceBounds.max.x <= canvas.rect.xMax
+                        && voiceBounds.max.y <= canvas.rect.yMax,
+                        $"Narration fits within the canvas at {size}, cast visible={castVisible}");
+                }
+            }
+
+            castRoot.SetActive(true);
+            canvas.sizeDelta = originalSize;
+        }
+
+        private static void AlignValidationCanvas(Canvas other, RectTransform canvas)
+        {
+            var rect = (RectTransform)other.transform;
+
+            other.GetComponent<CanvasScaler>().enabled = false;
+            other.renderMode = RenderMode.WorldSpace;
+            rect.anchorMin = canvas.anchorMin;
+            rect.anchorMax = canvas.anchorMax;
+            rect.pivot = canvas.pivot;
+            rect.localPosition = canvas.localPosition;
+            rect.localRotation = canvas.localRotation;
+            rect.localScale = canvas.localScale;
+            rect.sizeDelta = canvas.sizeDelta;
+        }
+
+        private static Bounds BoundsInCanvas(RectTransform canvas, RectTransform rect)
+        {
+            var corners = new Vector3[4];
+
+            rect.GetWorldCorners(corners);
+            var min = canvas.InverseTransformPoint(corners[0]);
+            var max = canvas.InverseTransformPoint(corners[2]);
+
+            return new Bounds((min + max) / 2f, max - min);
+        }
+
+        private static void ValidateVoiceDocking(QuestVoiceUI voice, RectTransform voicePanel, RectTransform canvas)
+        {
+            var blockerObject = new GameObject("NarrationHudProbe", typeof(RectTransform));
+            var blocker = (RectTransform)blockerObject.transform;
+            var originalSize = canvas.sizeDelta;
+            var actions = GameObject.Find("ActionBarsCanvas").GetComponent<ActionBarsUI>();
+            var actionCanvas = (RectTransform)actions.transform;
+            var castCanvas = (RectTransform)GameObject.Find("ProgressBarCanvas").transform;
+
+            blocker.SetParent(canvas, false);
+            blocker.anchorMin = blocker.anchorMax = blocker.pivot = Vector2.zero;
+            Invoke(voice, "TrackHudPanel", blocker);
+
+            try
+            {
+                canvas.sizeDelta = new Vector2(1280, 720);
+                actionCanvas.sizeDelta = canvas.sizeDelta;
+                castCanvas.sizeDelta = canvas.sizeDelta;
+                Invoke(actions, "RefreshLayout");
+                blocker.anchoredPosition = new Vector2(680, 80);
+                blocker.sizeDelta = new Vector2(360, 248);
+                Invoke(voice, "RefreshLayout");
+                Require(voicePanel.anchoredPosition.y >= 336, "Narration docks above an open inventory");
+
+                canvas.sizeDelta = new Vector2(480, 900);
+                actionCanvas.sizeDelta = canvas.sizeDelta;
+                castCanvas.sizeDelta = canvas.sizeDelta;
+                Invoke(actions, "RefreshLayout");
+                blockerObject.SetActive(false);
+                Invoke(voice, "RefreshLayout");
+                var restingInset = voicePanel.anchoredPosition.y;
+
+                blocker.anchoredPosition = new Vector2(16, 80);
+                blocker.sizeDelta = new Vector2(416, 248);
+                blockerObject.SetActive(true);
+                Invoke(voice, "RefreshLayout");
+                Require(voicePanel.anchoredPosition.y >= 336, "Narration docks above chat on a narrow canvas");
+
+                blockerObject.SetActive(false);
+                Invoke(voice, "RefreshLayout");
+                Require(Mathf.Approximately(voicePanel.anchoredPosition.y, restingInset), "Narration restores its resting position when the HUD closes");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(blockerObject);
+                canvas.sizeDelta = originalSize;
+            }
+        }
+
+        private static void ValidateVoiceHeader(RectTransform voicePanel, Transform meter)
+        {
+            foreach (var button in new[] { "Help", "Close" })
+            {
+                var glyph = voicePanel.Find(button).GetComponentInChildren<TMP_Text>();
+                var standardGlyph = meter.Find(button).GetComponentInChildren<TMP_Text>(true);
+
+                glyph.ForceMeshUpdate();
+
+                Require(glyph.text == standardGlyph.text && glyph.font == standardGlyph.font
+                    && glyph.textInfo.characterCount == 1 && glyph.textInfo.characterInfo[0].isVisible
+                    && !glyph.isTextOverflowing, $"Narration {button} uses the visible standard header glyph");
+            }
+
+            var title = voicePanel.Find("Title").GetComponent<TMP_Text>();
+            var help = (RectTransform)voicePanel.Find("Help");
+            var helpLabel = (RectTransform)help.Find("Label");
+            var dialogue = (RectTransform)voicePanel.Find("Description");
+            var titleBounds = BoundsInCanvas(voicePanel, title.rectTransform);
+            var helpBounds = BoundsInCanvas(voicePanel, help);
+
+            Require(title.horizontalAlignment == HorizontalAlignmentOptions.Left, "Narration title is left aligned");
+            Require(Mathf.Abs(BoundsInCanvas(voicePanel, helpLabel).min.x - BoundsInCanvas(voicePanel, dialogue).min.x) < 1f
+                && Mathf.Abs(titleBounds.min.x - helpBounds.max.x - 8f) < 1f,
+                "Narration help aligns with the dialogue and has the standard gap before the title");
+        }
+
+        private static void ValidateVoiceScreenScaling(QuestVoiceUI voice, RectTransform panel, TMP_Text text, Canvas canvas)
+        {
+            var rect = (RectTransform)canvas.transform;
+            var scaler = canvas.GetComponent<CanvasScaler>();
+            var originalSize = rect.sizeDelta;
+            var originalScale = canvas.scaleFactor;
+
+            Require(scaler.uiScaleMode == CanvasScaler.ScaleMode.ScaleWithScreenSize
+                && scaler.screenMatchMode == CanvasScaler.ScreenMatchMode.Expand, "Quest canvas uses expand scaling");
+
+            try
+            {
+                foreach (var screenSize in new[] { new Vector2(1920, 1080), new Vector2(1280, 720), new Vector2(480, 900), new Vector2(320, 640) })
+                {
+                    // Reproduce the scene's CanvasScaler output without depending on the editor window size.
+                    var canvasScale = Mathf.Min(screenSize.x / scaler.referenceResolution.x, screenSize.y / scaler.referenceResolution.y);
+                    canvas.scaleFactor = canvasScale;
+                    rect.sizeDelta = screenSize / canvasScale;
+                    Invoke(voice, "RefreshLayout");
+                    Canvas.ForceUpdateCanvases();
+
+                    var effectiveScale = panel.localScale.x * canvasScale;
+                    var panelBounds = BoundsInCanvas(rect, panel);
+
+                    Require(text.fontSize * effectiveScale >= 14f - 0.01f, $"Readable narration text at {screenSize}");
+                    Require(panelBounds.min.x >= rect.rect.xMin && panelBounds.max.x <= rect.rect.xMax
+                        && panelBounds.min.y >= rect.rect.yMin && panelBounds.max.y <= rect.rect.yMax,
+                        $"Scaled narration stays within the canvas at {screenSize}");
+                }
+            }
+            finally
+            {
+                canvas.scaleFactor = originalScale;
+                rect.sizeDelta = originalSize;
+                Invoke(voice, "RefreshLayout");
+            }
+        }
+
+        private static void ValidateQuestVoiceClips(RectTransform voicePanel, TMP_Text pageText)
+        {
+            var originalSize = voicePanel.sizeDelta;
+            voicePanel.sizeDelta = new Vector2(320f, originalSize.y);
+            Canvas.ForceUpdateCanvases();
+
+            var loadTiming = typeof(QuestVoiceUI).GetMethod("LoadTiming", BindingFlags.Static | BindingFlags.NonPublic);
+            var translationDirectory = FindQuestVoiceTranslationDirectory();
+            var stages = new[] { (Clip: "offer", Suffix: "Description"), (Clip: "complete", Suffix: "CompleteDescription") };
+
+            foreach (LanguageEnum language in Enum.GetValues(typeof(LanguageEnum)))
+            {
+                var translationPath = Path.Combine(translationDirectory, $"{language}.json");
+                var translations = JObject.Parse(File.ReadAllText(translationPath));
+
+                foreach (QuestEnum quest in Enum.GetValues(typeof(QuestEnum)))
+                {
+                    if (quest == QuestEnum.None)
+                    {
+                        continue;
+                    }
+
+                    foreach (var stage in stages)
+                    {
+                        var path = $"QuestVoice/{language}/{(short)quest}-{stage.Clip}";
+                        var clip = Resources.Load<AudioClip>(path);
+                        var timing = Resources.Load<TextAsset>($"{path}-timing");
+
+                        Require(clip != null && clip.channels == 1 && clip.length > 1, $"Playable quest voice at {path}");
+                        Require(timing != null, $"Subtitle timing at {path}");
+
+                        var key = $"{quest}{stage.Suffix}";
+                        var expectedText = translations.Value<string>(key);
+
+                        Require(!string.IsNullOrWhiteSpace(expectedText), $"Quest dialogue key {key} exists in {translationPath}");
+                        Require(loadTiming.Invoke(null, new object[] { path, clip, expectedText }) != null,
+                            $"Timing matches the recording and API dialogue {key} at {path}");
+
+                        var json = JObject.Parse(timing.text);
+
+                        foreach (var page in json["pages"])
+                        {
+                            pageText.text = page.Value<string>("text");
+                            pageText.ForceMeshUpdate();
+
+                            Require(!pageText.isTextOverflowing && pageText.textInfo.characterCount > 0,
+                                $"Subtitle page fits the compact panel at {path}: {pageText.text}");
+                        }
+                    }
+                }
+            }
+
+            voicePanel.sizeDelta = originalSize;
+            pageText.text = string.Empty;
+        }
+
+        private static string FindQuestVoiceTranslationDirectory()
+        {
+            for (var directory = new DirectoryInfo(Application.dataPath).Parent; directory != null; directory = directory.Parent)
+            {
+                var path = Path.Combine(directory.FullName, "API", "src", "API", "wwwroot", "i18n");
+
+                if (Directory.Exists(path))
+                {
+                    return path;
+                }
+            }
+
+            throw new DirectoryNotFoundException($"Could not find the ProjectX API translation directory above {Application.dataPath}.");
         }
 
         private static void ValidateLootLayout(QuestUI ui, InventoryUI inventory, RectTransform canvas)

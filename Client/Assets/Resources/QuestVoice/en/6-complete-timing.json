@@ -1,0 +1,14 @@
+{
+  "text": "A reserve at last. I already have a use for it, which may explain the problem.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "A reserve at last."
+    },
+    {
+      "startSample": 40278,
+      "text": "I already have a use for it, which may explain the problem."
+    }
+  ]
+}

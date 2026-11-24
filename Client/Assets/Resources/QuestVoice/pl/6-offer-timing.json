@@ -1,0 +1,18 @@
+{
+  "text": "Ilekroć potrzebuję rudy miedzi, okazuje się, że ostatnia bryła właśnie poszła do pieca. Przynieś dwie na mały zapas. Powinien wystarczyć dokładnie do chwili, gdy znowu będę potrzebować miedzi.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Ilekroć potrzebuję rudy miedzi, okazuje się, że ostatnia bryła właśnie poszła do pieca."
+    },
+    {
+      "startSample": 123734,
+      "text": "Przynieś dwie na mały zapas."
+    },
+    {
+      "startSample": 172716,
+      "text": "Powinien wystarczyć dokładnie do chwili, gdy znowu będę potrzebować miedzi."
+    }
+  ]
+}

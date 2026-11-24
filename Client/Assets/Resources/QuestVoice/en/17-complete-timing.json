@@ -1,0 +1,14 @@
+{
+  "text": "That is everything. One less list to keep in my head.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "That is everything."
+    },
+    {
+      "startSample": 31574,
+      "text": "One less list to keep in my head."
+    }
+  ]
+}

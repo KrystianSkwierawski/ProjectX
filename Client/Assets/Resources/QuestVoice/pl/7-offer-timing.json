@@ -1,0 +1,18 @@
+{
+  "text": "Dwie bryły czarnej rudy zamkną moją listę materiałów. Wyglądała na znacznie krótszą, zanim trzeba było to wszystko nosić. Przynieś te ostatnie dwie bryły, a przestanę mówić, że mam prawie wszystko.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Dwie bryły czarnej rudy zamkną moją listę materiałów."
+    },
+    {
+      "startSample": 84566,
+      "text": "Wyglądała na znacznie krótszą, zanim trzeba było to wszystko nosić."
+    },
+    {
+      "startSample": 191404,
+      "text": "Przynieś te ostatnie dwie bryły, a przestanę mówić, że mam prawie wszystko."
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "text": "Good. Ideally these will stay unopened. I say that every time, but it is still the goal.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Good."
+    },
+    {
+      "startSample": 19286,
+      "text": "Ideally these will stay unopened."
+    },
+    {
+      "startSample": 71084,
+      "text": "I say that every time, but it is still the goal."
+    }
+  ]
+}

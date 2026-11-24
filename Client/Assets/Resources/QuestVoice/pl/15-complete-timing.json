@@ -1,0 +1,14 @@
+{
+  "text": "To już wszystko. Mam materiały, plan i znacznie mniej wymówek.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "To już wszystko."
+    },
+    {
+      "startSample": 38998,
+      "text": "Mam materiały, plan i znacznie mniej wymówek."
+    }
+  ]
+}

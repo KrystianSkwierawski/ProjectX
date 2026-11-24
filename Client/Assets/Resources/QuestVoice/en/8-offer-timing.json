@@ -1,0 +1,18 @@
+{
+  "text": "A proper break needs a cup of something warm. Mine currently needs chamomile. Bring me two flowers before I decide that standing beside an empty cup counts as resting.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "A proper break needs a cup of something warm."
+    },
+    {
+      "startSample": 62550,
+      "text": "Mine currently needs chamomile."
+    },
+    {
+      "startSample": 112556,
+      "text": "Bring me two flowers before I decide that standing beside an empty cup counts as resting."
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "text": "Potrzebuję dwóch miedzianych sztab. Wczoraj dwie tu leżały, ale wczoraj też był pewien projekt. Przynieś kolejną parę, a postaram się zachować ją do pracy, do której rzeczywiście była przeznaczona.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Potrzebuję dwóch miedzianych sztab."
+    },
+    {
+      "startSample": 54614,
+      "text": "Wczoraj dwie tu leżały, ale wczoraj też był pewien projekt."
+    },
+    {
+      "startSample": 146348,
+      "text": "Przynieś kolejną parę, a postaram się zachować ją do pracy,"
+    },
+    {
+      "startSample": 240087,
+      "text": "do której rzeczywiście była przeznaczona."
+    }
+  ]
+}

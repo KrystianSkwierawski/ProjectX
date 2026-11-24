@@ -1,0 +1,22 @@
+{
+  "text": "Dwie białe sztaby. Tym razem zapisałem, bo zakupy z pamięci zapewniły mi spory zapas wszystkiego oprócz potrzebnych rzeczy. Przynieś sztaby, a uznamy to popołudnie za dobrze zorganizowane.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Dwie białe sztaby."
+    },
+    {
+      "startSample": 43094,
+      "text": "Tym razem zapisałem, bo zakupy z pamięci zapewniły mi spory zapas wszystkiego oprócz potrzebnych"
+    },
+    {
+      "startSample": 183425,
+      "text": "rzeczy."
+    },
+    {
+      "startSample": 210903,
+      "text": "Przynieś sztaby, a uznamy to popołudnie za dobrze zorganizowane."
+    }
+  ]
+}

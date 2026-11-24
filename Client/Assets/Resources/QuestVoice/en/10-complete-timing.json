@@ -1,0 +1,14 @@
+{
+  "text": "Lunch is ready. Everything else can wait until after lunch, as it should.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Lunch is ready."
+    },
+    {
+      "startSample": 31062,
+      "text": "Everything else can wait until after lunch, as it should."
+    }
+  ]
+}

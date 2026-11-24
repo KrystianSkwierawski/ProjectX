@@ -1,0 +1,22 @@
+{
+  "text": "I had planned a quiet day. The beans had other plans. Defeat two of them so I can get back to work without checking behind me every few seconds. I would rather spend my breaks sitting down.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "I had planned a quiet day."
+    },
+    {
+      "startSample": 44118,
+      "text": "The beans had other plans."
+    },
+    {
+      "startSample": 91052,
+      "text": "Defeat two of them so I can get back to work without checking behind me every few seconds."
+    },
+    {
+      "startSample": 200706,
+      "text": "I would rather spend my breaks sitting down."
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "text": "Dwie sztaby, dokładnie jak na kartce. Muszę częściej próbować tego sposobu z listą.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Dwie sztaby, dokładnie jak na kartce."
+    },
+    {
+      "startSample": 70486,
+      "text": "Muszę częściej próbować tego sposobu z listą."
+    }
+  ]
+}

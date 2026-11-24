@@ -1,0 +1,14 @@
+{
+  "text": "Świetnie. Jedna na przydatne rzeczy, druga na te, dla których jeszcze nie znalazłem zastosowania.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Świetnie."
+    },
+    {
+      "startSample": 30294,
+      "text": "Jedna na przydatne rzeczy, druga na te, dla których jeszcze nie znalazłem zastosowania."
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "text": "Ready to use. That is a very pleasant thing for materials to be.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Ready to use."
+    },
+    {
+      "startSample": 32342,
+      "text": "That is a very pleasant thing for materials to be."
+    }
+  ]
+}

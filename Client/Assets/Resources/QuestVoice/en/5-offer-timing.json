@@ -1,0 +1,22 @@
+{
+  "text": "I am two pieces of white ore short. I checked twice, in case counting was cheaper than another mining trip. It was not. Bring me the missing ore so I can get on with the smelting.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "I am two pieces of white ore short."
+    },
+    {
+      "startSample": 54358,
+      "text": "I checked twice, in case counting was cheaper than another mining trip."
+    },
+    {
+      "startSample": 147628,
+      "text": "It was not."
+    },
+    {
+      "startSample": 176898,
+      "text": "Bring me the missing ore so I can get on with the smelting."
+    }
+  ]
+}

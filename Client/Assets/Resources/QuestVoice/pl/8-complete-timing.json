@@ -1,0 +1,14 @@
+{
+  "text": "Herbata załatwiona. Teraz trudniejsza część: zostawić robotę w spokoju na pięć minut.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Herbata załatwiona."
+    },
+    {
+      "startSample": 42070,
+      "text": "Teraz trudniejsza część: zostawić robotę w spokoju na pięć minut."
+    }
+  ]
+}

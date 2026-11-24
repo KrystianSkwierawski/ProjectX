@@ -1,0 +1,22 @@
+{
+  "text": "Podjadanie przy pracy jest wygodne, ale podobno nie za każdym razem liczy się jako porządny posiłek. Przynieś dwie pieczone ryby. Nawet usiądę do jedzenia. Pełna przerwa obiadowa, ambitny plan.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Podjadanie przy pracy jest wygodne, ale podobno nie za każdym razem liczy się jako porządny posiłek."
+    },
+    {
+      "startSample": 138582,
+      "text": "Przynieś dwie pieczone ryby."
+    },
+    {
+      "startSample": 183468,
+      "text": "Nawet usiądę do jedzenia."
+    },
+    {
+      "startSample": 233730,
+      "text": "Pełna przerwa obiadowa, ambitny plan."
+    }
+  ]
+}

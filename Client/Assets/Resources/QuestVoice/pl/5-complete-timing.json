@@ -1,0 +1,14 @@
+{
+  "text": "Teraz jest już wszystko. Znalezienie kolejnej wymówki będzie wymagało wysiłku.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Teraz jest już wszystko."
+    },
+    {
+      "startSample": 47446,
+      "text": "Znalezienie kolejnej wymówki będzie wymagało wysiłku."
+    }
+  ]
+}

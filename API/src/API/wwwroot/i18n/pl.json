@@ -321,5 +321,9 @@
     "HideoutResourceSlots": "Miejsca na surowce",
     "HideoutStashCapacity": "Miejsca w schowku",
     "HideoutResourceReady": "Gotowe do zebrania",
-    "HideoutResourceRegrowing": "Odrasta"
+    "HideoutResourceRegrowing": "Odrasta",
+    "QuestVoiceResume": "Wznów",
+    "QuestVoicePause": "Wstrzymaj",
+    "QuestVoiceSkip": "Pomiń",
+    "HelpQuestVoice": "Narracja zadania\nTekst zmienia się w trakcie czytania. Przycisk na dole wstrzymuje lub wznawia głos. × pomija bieżącą kwestię."
 }

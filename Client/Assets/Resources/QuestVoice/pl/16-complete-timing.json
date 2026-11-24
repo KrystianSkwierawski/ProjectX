@@ -1,0 +1,18 @@
+{
+  "text": "Dobrze. Najlepiej, gdyby zostały zamknięte. Mówię tak za każdym razem, ale cel się nie zmienia.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Dobrze."
+    },
+    {
+      "startSample": 27222,
+      "text": "Najlepiej, gdyby zostały zamknięte."
+    },
+    {
+      "startSample": 100780,
+      "text": "Mówię tak za każdym razem, ale cel się nie zmienia."
+    }
+  ]
+}

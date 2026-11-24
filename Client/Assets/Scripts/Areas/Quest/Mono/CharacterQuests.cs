@@ -415,6 +415,7 @@ namespace Assets.Scripts.Areas.Quest.Mono
             AudioManager.Instance.TryPlayOneShot(AudioTypeEnum.QuestAccepted, 0.5f);
 
             QuestUI.Instance.Accept(characterQuest);
+            QuestUI.Instance.EnqueueVoice(characterQuest.QuestId, turnIn: false);
 
             AcceptQuestSubscription.Instance.InvokeAndUnsubscribe(characterQuest.QuestId.ToString(), new AddQuestSubscriptionEvent
             {
@@ -519,6 +520,7 @@ namespace Assets.Scripts.Areas.Quest.Mono
             Debug.Log($"Presenting quest completion. CharacterQuestId: {characterQuestId}.");
 
             QuestUI.Instance.Complete(characterQuest);
+            QuestUI.Instance.EnqueueVoice(characterQuest.QuestId, turnIn: true);
             CompleteQuestSubscription.Instance.InvokeAndUnsubscribe(
                 characterQuest.QuestId.ToString(),
                 new CompleteQuestSubscriptionEvent());
@@ -826,6 +828,11 @@ namespace Assets.Scripts.Areas.Quest.Mono
             {
                 IsAbandonPending = false;
                 Local = null;
+
+                if (QuestUI.Instance != null)
+                {
+                    QuestUI.Instance.ClearVoice();
+                }
             }
         }
 

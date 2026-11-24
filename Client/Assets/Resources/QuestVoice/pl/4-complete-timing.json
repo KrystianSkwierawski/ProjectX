@@ -1,0 +1,14 @@
+{
+  "text": "Tyle wystarczy. Pora sprawdzić, czy te ćwiczenia coś dają.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Tyle wystarczy."
+    },
+    {
+      "startSample": 38230,
+      "text": "Pora sprawdzić, czy te ćwiczenia coś dają."
+    }
+  ]
+}

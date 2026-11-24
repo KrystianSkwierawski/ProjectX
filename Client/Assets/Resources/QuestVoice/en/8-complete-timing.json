@@ -1,0 +1,14 @@
+{
+  "text": "That is the tea sorted. Now for the difficult part: leaving the work alone for five minutes.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "That is the tea sorted."
+    },
+    {
+      "startSample": 42326,
+      "text": "Now for the difficult part: leaving the work alone for five minutes."
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "text": "Te trafiają prosto do zapasów. Bez drobnych projektów po drodze.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Te trafiają prosto do zapasów."
+    },
+    {
+      "startSample": 54614,
+      "text": "Bez drobnych projektów po drodze."
+    }
+  ]
+}

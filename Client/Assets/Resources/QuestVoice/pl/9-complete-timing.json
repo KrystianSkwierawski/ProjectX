@@ -1,0 +1,14 @@
+{
+  "text": "Dobre drewno. Szanse na wykonanie naprawy oficjalnie wzrosły.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Dobre drewno."
+    },
+    {
+      "startSample": 34902,
+      "text": "Szanse na wykonanie naprawy oficjalnie wzrosły."
+    }
+  ]
+}
