@@ -15,4 +15,8 @@ public sealed record CharacterStateUpdate(
     InventoryItemEnum? BootsType,
     InventoryItemEnum? WeaponType,
     InventoryItemEnum? AmmoType,
-    int? AmmoCount);
+    int? AmmoCount,
+    InventoryItemEnum? FishingToolType = null,
+    InventoryItemEnum? HerbalismToolType = null,
+    InventoryItemEnum? LumberjackToolType = null,
+    InventoryItemEnum? MiningToolType = null);

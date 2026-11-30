@@ -118,7 +118,7 @@ namespace StarterAssets
 
         [Header("Camera Zoom")]
         [SerializeField] private float _minZoom = 0f;
-        [SerializeField] private float _maxZoom = 8f;
+        [SerializeField] private float _maxZoom = 20f;
         [Tooltip("Camera distance per scroll step (independent of frame rate)")]
         [SerializeField] private float _zoomSpeed = 0.8f;
 

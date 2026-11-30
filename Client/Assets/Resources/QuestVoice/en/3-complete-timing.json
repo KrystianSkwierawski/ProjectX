@@ -1,0 +1,18 @@
+{
+  "text": "Two fish. Good. We now have ingredients instead of intentions.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Two fish."
+    },
+    {
+      "startSample": 26198,
+      "text": "Good."
+    },
+    {
+      "startSample": 45996,
+      "text": "We now have ingredients instead of intentions."
+    }
+  ]
+}

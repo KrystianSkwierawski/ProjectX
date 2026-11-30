@@ -1,0 +1,22 @@
+{
+  "text": "I would like two health potions in reserve before my next practice session. I do intend to get hit less often. I also intend to be realistic about how quickly I learn. Bring two potions and both plans are covered.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "I would like two health potions in reserve before my next practice session."
+    },
+    {
+      "startSample": 88918,
+      "text": "I do intend to get hit less often."
+    },
+    {
+      "startSample": 146348,
+      "text": "I also intend to be realistic about how quickly I learn."
+    },
+    {
+      "startSample": 225282,
+      "text": "Bring two potions and both plans are covered."
+    }
+  ]
+}

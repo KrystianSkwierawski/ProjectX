@@ -1,0 +1,18 @@
+{
+  "text": "I need two pieces of purple ore for smelting practice. Working on technique sounds better than making the same thing again, but both require materials. Bring two pieces and I can get started.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "I need two pieces of purple ore for smelting practice."
+    },
+    {
+      "startSample": 78934,
+      "text": "Working on technique sounds better than making the same thing again, but both require materials."
+    },
+    {
+      "startSample": 204460,
+      "text": "Bring two pieces and I can get started."
+    }
+  ]
+}

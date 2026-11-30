@@ -1,0 +1,22 @@
+{
+  "text": "I have a small repair to do and need two logs. It should be a quick job. That is what I said before looking at my supplies, too. Bring the wood and I will make a more informed estimate.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "I have a small repair to do and need two logs."
+    },
+    {
+      "startSample": 72278,
+      "text": "It should be a quick job."
+    },
+    {
+      "startSample": 113324,
+      "text": "That is what I said before looking at my supplies, too."
+    },
+    {
+      "startSample": 190978,
+      "text": "Bring the wood and I will make a more informed estimate."
+    }
+  ]
+}

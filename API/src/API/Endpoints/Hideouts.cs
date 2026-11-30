@@ -11,7 +11,7 @@ public class Hideouts : EndpointGroupBase
     {
         groupBuilder.MapPost(AccessHideout)
             .WithSummary("Read and manage the character's hideout")
-            .WithDescription("Uses the session-bound character. Reads reconcile elapsed growth and upgrade deadlines. Construction, upgrades, seed transfers and harvests atomically persist building state, inventory and active Collect progress. Mutations require the current farm revision.")
+            .WithDescription("Uses the session-bound character. Reads reconcile elapsed growth, respawns and upgrade deadlines. Construction, upgrades, seed transfers and harvests atomically persist building state, inventory, active Collect progress and harvest experience. Updates to built facilities require the current building revision.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .RequireAuthorization(AuthorizationPolicies.ServerPlayerSession);

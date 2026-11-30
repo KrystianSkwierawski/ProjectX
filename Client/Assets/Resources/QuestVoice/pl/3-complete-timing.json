@@ -1,0 +1,18 @@
+{
+  "text": "Dwie ryby. Dobrze. Mamy już składniki zamiast dobrych chęci.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Dwie ryby."
+    },
+    {
+      "startSample": 28758,
+      "text": "Dobrze."
+    },
+    {
+      "startSample": 55724,
+      "text": "Mamy już składniki zamiast dobrych chęci."
+    }
+  ]
+}

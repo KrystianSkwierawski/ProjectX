@@ -1,0 +1,22 @@
+{
+  "text": "Chcę mieć dwie mikstury zdrowia w zapasie przed następnym treningiem. Zamierzam rzadziej obrywać. Zamierzam też realistycznie oceniać tempo nauki. Przynieś dwie mikstury, a oba plany będą zabezpieczone.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Chcę mieć dwie mikstury zdrowia w zapasie przed następnym treningiem."
+    },
+    {
+      "startSample": 97366,
+      "text": "Zamierzam rzadziej obrywać."
+    },
+    {
+      "startSample": 148652,
+      "text": "Zamierzam też realistycznie oceniać tempo nauki."
+    },
+    {
+      "startSample": 227842,
+      "text": "Przynieś dwie mikstury, a oba plany będą zabezpieczone."
+    }
+  ]
+}

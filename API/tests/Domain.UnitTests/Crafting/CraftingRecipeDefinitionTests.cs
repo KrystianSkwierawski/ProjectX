@@ -35,6 +35,10 @@ public class CraftingRecipeDefinitionTests
     [Theory]
     [InlineData(CraftingRecipeEnum.StrengthPotion, InventoryItemEnum.StrengthPotion)]
     [InlineData(CraftingRecipeEnum.SpeedPotion, InventoryItemEnum.SpeedPotion)]
+    [InlineData(CraftingRecipeEnum.FishingPotion, InventoryItemEnum.FishingPotion)]
+    [InlineData(CraftingRecipeEnum.HerbalismPotion, InventoryItemEnum.HerbalismPotion)]
+    [InlineData(CraftingRecipeEnum.LumberjackPotion, InventoryItemEnum.LumberjackPotion)]
+    [InlineData(CraftingRecipeEnum.MiningPotion, InventoryItemEnum.MiningPotion)]
     public void BuffPotions_AreAlchemyRecipesUsingChamomile(CraftingRecipeEnum recipe, InventoryItemEnum reward)
     {
         var definition = recipe.GetDefinition();

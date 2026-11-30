@@ -1,0 +1,18 @@
+{
+  "text": "I need two purple bars for my crafting supplies. Bars, rather than ore: I am trying to start a project without first starting three other jobs. Bring two and I can cross preparation off the list.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "I need two purple bars for my crafting supplies."
+    },
+    {
+      "startSample": 73046,
+      "text": "Bars, rather than ore: I am trying to start a project without first starting three other jobs."
+    },
+    {
+      "startSample": 198316,
+      "text": "Bring two and I can cross preparation off the list."
+    }
+  ]
+}

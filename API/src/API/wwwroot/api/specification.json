@@ -1058,8 +1058,8 @@
         "tags": [
           "CharacterStashes"
         ],
-        "summary": "Access the account stash",
-        "description": "Reads or atomically transfers, moves or splits stacks for the session-bound character and account; updates Collect progress.",
+        "summary": "Access the character's hideout stash",
+        "description": "Requires a completed hideout stash. Reads or atomically transfers, moves or splits the session-bound character's stacks and updates active Collect progress.",
         "operationId": "AccessCharacterStash",
         "parameters": [
           {
@@ -1886,7 +1886,7 @@
           "Hideouts"
         ],
         "summary": "Read and manage the character's hideout",
-        "description": "Uses the session-bound character. Reads reconcile elapsed growth and upgrade deadlines. Construction, upgrades, seed transfers and harvests atomically persist building state, inventory and active Collect progress. Mutations require the current farm revision.",
+        "description": "Uses the session-bound character. Reads reconcile elapsed growth, respawns and upgrade deadlines. Construction, upgrades, seed transfers and harvests atomically persist building state, inventory, active Collect progress and harvest experience. Updates to built facilities require the current building revision.",
         "operationId": "AccessHideout",
         "parameters": [
           {
@@ -2277,6 +2277,12 @@
           "CopperBar",
           "BlackBar",
           "Wood",
+          "OakWood",
+          "OakSeed",
+          "BirchWood",
+          "BirchSeed",
+          "PineWood",
+          "PineSeed",
           "Chamomile",
           "HealthPotion",
           "StrengthPotion",
@@ -2292,6 +2298,10 @@
           "CalendulaSeed",
           "Raspberry",
           "RaspberrySeed",
+          "FishingPotion",
+          "HerbalismPotion",
+          "LumberjackPotion",
+          "MiningPotion",
           "HelmetTemplate",
           "ChestTemplate",
           "BootsTemplate",
@@ -2318,7 +2328,19 @@
           "ScoutHelmet",
           "GuardChest",
           "TrailBoots",
-          "BalancedSword"
+          "BalancedSword",
+          "FishingToolTemplate",
+          "HerbalismToolTemplate",
+          "LumberjackToolTemplate",
+          "MiningToolTemplate",
+          "BasicFishingRod",
+          "FineFishingRod",
+          "BasicSickle",
+          "FineSickle",
+          "BasicAxe",
+          "FineAxe",
+          "BasicPickaxe",
+          "FinePickaxe"
         ],
         "enum": [
           0,
@@ -2337,6 +2359,12 @@
           306,
           307,
           400,
+          401,
+          402,
+          403,
+          404,
+          405,
+          406,
           500,
           501,
           502,
@@ -2352,6 +2380,10 @@
           512,
           513,
           514,
+          515,
+          516,
+          517,
+          518,
           1000,
           1001,
           1002,
@@ -2378,7 +2410,19 @@
           1023,
           1024,
           1025,
-          1026
+          1026,
+          1027,
+          1028,
+          1029,
+          1030,
+          1031,
+          1032,
+          1033,
+          1034,
+          1035,
+          1036,
+          1037,
+          1038
         ]
       },
       "UpdateCharacterInventoryDto": {
@@ -2519,6 +2563,38 @@
             ]
           },
           "ammoType": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InventoryItemEnum"
+              }
+            ]
+          },
+          "fishingToolType": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InventoryItemEnum"
+              }
+            ]
+          },
+          "herbalismToolType": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InventoryItemEnum"
+              }
+            ]
+          },
+          "lumberjackToolType": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InventoryItemEnum"
+              }
+            ]
+          },
+          "miningToolType": {
             "nullable": true,
             "oneOf": [
               {
@@ -2970,6 +3046,18 @@
           "ammoType": {
             "$ref": "#/components/schemas/InventoryItemEnum"
           },
+          "fishingToolType": {
+            "$ref": "#/components/schemas/InventoryItemEnum"
+          },
+          "herbalismToolType": {
+            "$ref": "#/components/schemas/InventoryItemEnum"
+          },
+          "lumberjackToolType": {
+            "$ref": "#/components/schemas/InventoryItemEnum"
+          },
+          "miningToolType": {
+            "$ref": "#/components/schemas/InventoryItemEnum"
+          },
           "ammoCount": {
             "type": "integer",
             "format": "int32"
@@ -3220,7 +3308,11 @@
           "AmmoOil2",
           "AmmoOil3",
           "StrengthPotion",
-          "SpeedPotion"
+          "SpeedPotion",
+          "FishingPotion",
+          "HerbalismPotion",
+          "LumberjackPotion",
+          "MiningPotion"
         ],
         "enum": [
           0,
@@ -3244,7 +3336,11 @@
           18,
           19,
           20,
-          21
+          21,
+          22,
+          23,
+          24,
+          25
         ]
       },
       "CraftingRecipeRequirementDto": {
@@ -3638,6 +3734,14 @@
             "type": "integer",
             "format": "byte"
           },
+          "miningLevel": {
+            "type": "integer",
+            "format": "byte"
+          },
+          "lumberjackLevel": {
+            "type": "integer",
+            "format": "byte"
+          },
           "buildings": {
             "type": "array",
             "items": {
@@ -3689,9 +3793,28 @@
             "nullable": true,
             "oneOf": [
               {
-                "$ref": "#/components/schemas/FarmState"
+                "$ref": "#/components/schemas/FarmStateDto"
               }
             ]
+          },
+          "resource": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FarmStateDto"
+              }
+            ]
+          },
+          "stash": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StashStateDto"
+              }
+            ]
+          },
+          "harvestItem": {
+            "$ref": "#/components/schemas/InventoryItemEnum"
           },
           "upgradeRequirement": {
             "$ref": "#/components/schemas/CraftingRecipeRequirement"
@@ -3707,11 +3830,31 @@
         "description": "",
         "x-enumNames": [
           "None",
-          "Farm"
+          "Farm",
+          "Alchemy",
+          "Blacksmithing",
+          "Cooking",
+          "Forestry",
+          "FishingPond",
+          "PurpleMine",
+          "WhiteMine",
+          "CopperMine",
+          "BlackMine",
+          "Stash"
         ],
         "enum": [
           0,
-          1
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
         ]
       },
       "CraftingRecipeRequirement": {
@@ -3743,7 +3886,7 @@
           }
         }
       },
-      "FarmState": {
+      "FarmStateDto": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
@@ -3802,6 +3945,29 @@
           },
           "isEmpty": {
             "type": "boolean"
+          }
+        }
+      },
+      "StashStateDto": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "upgradeEndsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "capacity": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

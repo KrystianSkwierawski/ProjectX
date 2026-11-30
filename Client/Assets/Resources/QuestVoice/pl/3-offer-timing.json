@@ -1,0 +1,26 @@
+{
+  "text": "W menu jest ryba. To udało się ustalić szybko. Pozostaje tylko zdobyć ryby. Przynieś dwie, żeby obiad wyszedł poza etap planowania. Planowania było już wystarczająco dużo.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "W menu jest ryba."
+    },
+    {
+      "startSample": 41558,
+      "text": "To udało się ustalić szybko."
+    },
+    {
+      "startSample": 97964,
+      "text": "Pozostaje tylko zdobyć ryby."
+    },
+    {
+      "startSample": 152834,
+      "text": "Przynieś dwie, żeby obiad wyszedł poza etap planowania."
+    },
+    {
+      "startSample": 236376,
+      "text": "Planowania było już wystarczająco dużo."
+    }
+  ]
+}

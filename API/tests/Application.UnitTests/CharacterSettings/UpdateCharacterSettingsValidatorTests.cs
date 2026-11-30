@@ -26,6 +26,10 @@ public class UpdateCharacterSettingsValidatorTests
     [Theory]
     [InlineData(InventoryItemEnum.Can)]
     [InlineData(InventoryItemEnum.HelmetTemplate)]
+    [InlineData(InventoryItemEnum.FishingToolTemplate)]
+    [InlineData(InventoryItemEnum.HerbalismToolTemplate)]
+    [InlineData(InventoryItemEnum.LumberjackToolTemplate)]
+    [InlineData(InventoryItemEnum.MiningToolTemplate)]
     [InlineData((InventoryItemEnum)9999)]
     public void RejectsNonUsableItems(InventoryItemEnum type)
     {
@@ -48,6 +52,18 @@ public class UpdateCharacterSettingsValidatorTests
     [InlineData(InventoryItemEnum.TrailBoots)]
     [InlineData(InventoryItemEnum.BalancedSword)]
     [InlineData(InventoryItemEnum.AmmoOil3)]
+    [InlineData(InventoryItemEnum.BasicFishingRod)]
+    [InlineData(InventoryItemEnum.FineFishingRod)]
+    [InlineData(InventoryItemEnum.BasicSickle)]
+    [InlineData(InventoryItemEnum.FineSickle)]
+    [InlineData(InventoryItemEnum.BasicAxe)]
+    [InlineData(InventoryItemEnum.FineAxe)]
+    [InlineData(InventoryItemEnum.BasicPickaxe)]
+    [InlineData(InventoryItemEnum.FinePickaxe)]
+    [InlineData(InventoryItemEnum.FishingPotion)]
+    [InlineData(InventoryItemEnum.HerbalismPotion)]
+    [InlineData(InventoryItemEnum.LumberjackPotion)]
+    [InlineData(InventoryItemEnum.MiningPotion)]
     public void AcceptsUsableItemsAndEmptySlots(InventoryItemEnum type)
     {
         var slots = new InventoryItemEnum[10];

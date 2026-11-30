@@ -1,0 +1,14 @@
+{
+  "text": "That is everything. I now have materials, a plan, and considerably fewer excuses.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "That is everything."
+    },
+    {
+      "startSample": 32342,
+      "text": "I now have materials, a plan, and considerably fewer excuses."
+    }
+  ]
+}

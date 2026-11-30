@@ -1,0 +1,14 @@
+{
+  "text": "Everything is here now. Finding another excuse to delay will take some effort.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Everything is here now."
+    },
+    {
+      "startSample": 38998,
+      "text": "Finding another excuse to delay will take some effort."
+    }
+  ]
+}

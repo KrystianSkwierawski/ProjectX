@@ -1,0 +1,18 @@
+{
+  "text": "I need two cans to sort a few small things. Buying proper containers would mean admitting this is a permanent hobby. Bring me the cans and we can keep calling it a quick tidy-up.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "I need two cans to sort a few small things."
+    },
+    {
+      "startSample": 66646,
+      "text": "Buying proper containers would mean admitting this is a permanent hobby."
+    },
+    {
+      "startSample": 154540,
+      "text": "Bring me the cans and we can keep calling it a quick tidy-up."
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Assets.Scripts.Areas.Inventory.Enums;
+using Assets.Scripts.Areas.Professions.Enums;
 using Assets.Scripts.Areas.Shared.Mono;
 using TMPro;
 using UnityEngine;
@@ -29,6 +30,7 @@ namespace Assets.Scripts.Areas.Hideout
         private DateTimeOffset _apiTime;
         private double _receivedAt;
         private bool _complete;
+        private bool _presentationInitialized;
         private bool _server;
         [SerializeField] private Spawner[] _slots = new Spawner[6];
         private CharacterHideout _owner;
@@ -47,16 +49,31 @@ namespace Assets.Scripts.Areas.Hideout
 
         public bool CanManage => Definition != null;
 
+        public bool IsComplete => Definition?.BuildEndsAt != null && Definition.BuildEndsAt <= CurrentTime;
+
+        public FarmStateDto ResourceState => Definition?.Farm ?? Definition?.Resource;
+
+        public CraftingRecipeTypeEnum RecipeType => BuildingId switch
+        {
+            HideoutBuildingEnum.Alchemy => CraftingRecipeTypeEnum.Alchemy,
+            HideoutBuildingEnum.Blacksmithing => CraftingRecipeTypeEnum.Blacksmithing,
+            HideoutBuildingEnum.Cooking => CraftingRecipeTypeEnum.Cooking,
+            _ => CraftingRecipeTypeEnum.None
+        };
+
         public bool IsInRange(Transform player) => Vector3.Distance(player.position, transform.position) <= DungeonPortal.InteractionDistance;
 
         public bool IsSeed(InventoryItemEnum type) => _crops.Any(x => x.Seed == type);
 
         public double Interval(int slot, InventoryItemEnum seed = InventoryItemEnum.None)
         {
-            var state = Definition?.Farm?.Slots;
-            var type = seed != InventoryItemEnum.None ? seed : state != null && slot >= 0 && slot < state.Length ? state[slot].Seeds.Type : InventoryItemEnum.None;
+            var slots = ResourceState?.Slots;
+            var type = seed != InventoryItemEnum.None ? seed : slots != null && slot >= 0 && slot < slots.Length
+                ? slots[slot].Seeds.Type : InventoryItemEnum.None;
+
+            var harvestItem = Definition?.HarvestItem ?? InventoryItemEnum.None;
             var crop = _crops
-                .Where(x => x.Seed == type)
+                .Where(x => harvestItem == InventoryItemEnum.None ? x.Seed == type : x.Product == harvestItem)
                 .FirstOrDefault();
 
             return crop?.Spawner != null ? crop.Spawner.RespawnInterval : 5;
@@ -108,44 +125,47 @@ namespace Assets.Scripts.Areas.Hideout
             _apiTime = apiTime;
             _receivedAt = Time.realtimeSinceStartupAsDouble;
             _server = server;
-            _complete = false;
-            _station.SetActive(CanBuild);
+            _presentationInitialized = false;
             _content.SetActive(!CanBuild);
+            _station.SetActive(CanBuild || (BuildingId == HideoutBuildingEnum.Stash && IsComplete));
 
-            Update();
-
-            if (_complete)
-            {
-                RestoreCrops();
-            }
+            UpdatePresentation();
         }
 
         private void RestoreCrops()
         {
-            var state = Definition.Farm;
+            var state = ResourceState;
+
+            if (state == null)
+            {
+                return;
+            }
 
             for (var i = 0; i < _slots.Length; i++)
             {
                 var spawner = _slots[i];
-                var slot = state != null && i < state.Capacity ? state.Slots[i] : null;
+                var slot = i < state.Capacity ? state.Slots[i] : null;
                 var product = slot?.Ready ?? InventoryItemEnum.None;
+                var harvestItem = Definition.HarvestItem;
                 var seed = slot != null && slot.Seeds.Count > 0 ? slot.Seeds.Type : InventoryItemEnum.None;
 
                 var definition = _crops
-                    .Where(x => product != InventoryItemEnum.None ? x.Product == product : x.Seed == seed)
+                    .Where(x => harvestItem != InventoryItemEnum.None ? x.Product == harvestItem
+                        : product != InventoryItemEnum.None ? x.Product == product : x.Seed == seed)
                     .SingleOrDefault();
 
                 if (spawner == null)
                 {
-                    Debug.LogError($"Farm slot spawner missing. Building: {BuildingId}, Slot: {i}.");
+                    Debug.LogError($"Hideout resource spawner missing. Building: {BuildingId}, Slot: {i}.");
 
                     continue;
                 }
 
+                var prefab = definition?.Spawner?.Prefab;
                 spawner.ConfigureInstance(_instanceId);
-                spawner.ConfigureCrop(definition?.Spawner?.Prefab);
-                spawner.gameObject.SetActive(definition != null);
-                spawner.ShowCrop(product != InventoryItemEnum.None && definition != null);
+                spawner.ConfigureCrop(prefab);
+                spawner.gameObject.SetActive(slot != null && prefab != null);
+                spawner.ShowCrop(_server && product != InventoryItemEnum.None && prefab != null);
             }
         }
 
@@ -156,11 +176,33 @@ namespace Assets.Scripts.Areas.Hideout
                 return;
             }
 
+            UpdatePresentation();
+
+            var now = CurrentTime;
+            var resource = ResourceState;
+            var upgrade = resource?.UpgradeEndsAt ?? Definition?.Stash?.UpgradeEndsAt;
+            var due = (upgrade.HasValue && upgrade <= now)
+                || resource?.Slots.Any(x => x.ReadyAt.HasValue && x.ReadyAt <= now) == true;
+
+            if (_server && _complete && due && _owner != null && Time.unscaledTime >= _nextRefresh)
+            {
+                _nextRefresh = Time.unscaledTime + 1;
+                _owner.Refresh(this);
+            }
+        }
+
+        private void UpdatePresentation()
+        {
+            if (Definition?.BuildEndsAt == null)
+            {
+                return;
+            }
+
             var now = CurrentTime;
             var remaining = (Definition.BuildEndsAt.Value - now).TotalSeconds;
             var complete = remaining <= 0;
 
-            if (complete != _complete || !_complete)
+            if (!_presentationInitialized || complete != _complete)
             {
                 for (var i = 0; i < _renderers.Length; i++)
                 {
@@ -168,9 +210,16 @@ namespace Assets.Scripts.Areas.Hideout
                 }
 
                 _complete = complete;
+                _presentationInitialized = true;
+
+                if (complete)
+                {
+                    _station.SetActive(BuildingId == HideoutBuildingEnum.Stash);
+                    RestoreCrops();
+                }
             }
 
-            var upgrade = Definition.Farm?.UpgradeEndsAt;
+            var upgrade = ResourceState?.UpgradeEndsAt ?? Definition.Stash?.UpgradeEndsAt;
 
             if (complete && upgrade.HasValue)
             {
@@ -187,14 +236,6 @@ namespace Assets.Scripts.Areas.Hideout
                 {
                     _countdown.transform.rotation = Camera.main.transform.rotation;
                 }
-            }
-
-            var due = upgrade.HasValue && upgrade <= now || Definition.Farm?.Slots.Any(x => x.ReadyAt.HasValue && x.ReadyAt <= now) == true;
-
-            if (_server && complete && due && _owner != null && Time.unscaledTime >= _nextRefresh)
-            {
-                _nextRefresh = Time.unscaledTime + 1;
-                _owner.Refresh(this);
             }
         }
     }

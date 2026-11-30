@@ -13,6 +13,10 @@ public class HideoutDto
 
     public byte HerbalismLevel { get; set; }
 
+    public byte MiningLevel { get; set; }
+
+    public byte LumberjackLevel { get; set; }
+
     public HideoutBuildingDto[] Buildings { get; set; } = [];
 
     public CharacterInventoryDto? CharacterInventory { get; set; }
@@ -32,9 +36,39 @@ public class HideoutBuildingDto
 
     public DateTimeOffset? BuildEndsAt { get; set; }
 
-    public FarmState? Farm { get; set; }
+    public FarmStateDto? Farm { get; set; }
+
+    public FarmStateDto? Resource { get; set; }
+
+    public StashStateDto? Stash { get; set; }
+
+    public InventoryItemEnum HarvestItem { get; set; }
 
     public CraftingRecipeRequirement UpgradeRequirement { get; set; } = new([], 0);
 
     public int UpgradeTime { get; set; }
+}
+
+public class FarmStateDto
+{
+    public int Level { get; set; }
+
+    public DateTimeOffset? UpgradeEndsAt { get; set; }
+
+    public long Revision { get; set; }
+
+    public FarmSlot[] Slots { get; set; } = [];
+
+    public int Capacity { get; set; }
+}
+
+public class StashStateDto
+{
+    public int Level { get; set; }
+
+    public DateTimeOffset? UpgradeEndsAt { get; set; }
+
+    public long Revision { get; set; }
+
+    public int Capacity { get; set; }
 }

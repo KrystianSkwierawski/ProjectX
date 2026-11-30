@@ -1,14 +1,33 @@
 using System.Text.Json;
+using ProjectX.Application.Hideouts;
+using ProjectX.Domain.Enums;
+using ProjectX.Domain.Hideouts;
 
 namespace ProjectX.Web.AcceptanceTests.Contracts;
 
 public class OpenApiContractTests
 {
+    [Theory]
+    [InlineData("CharacterDto")]
+    [InlineData("UpdateCharacterCommand")]
+    public void Character_ExposesIndependentProfessionToolSlots(string schema)
+    {
+        using var specification = OpenSpecification();
+        var properties = specification.RootElement.GetProperty("components").GetProperty("schemas")
+            .GetProperty(schema).GetProperty("properties");
+
+        foreach (var slot in new[] { "fishingToolType", "herbalismToolType", "lumberjackToolType", "miningToolType" })
+        {
+            Assert.Contains("#/components/schemas/InventoryItemEnum", properties.GetProperty(slot).GetRawText());
+        }
+    }
+
     [Fact]
     public void Hideout_ExposesDefinitionAndPersistentTimestampsWithoutCallerCharacterId()
     {
         using var specification = OpenSpecification();
         var schemas = specification.RootElement.GetProperty("components").GetProperty("schemas");
+        var hideout = schemas.GetProperty("HideoutDto").GetProperty("properties");
         var building = schemas.GetProperty("HideoutBuildingDto").GetProperty("properties");
         var command = schemas.GetProperty("AccessHideoutCommand").GetProperty("properties");
 
@@ -16,7 +35,11 @@ public class OpenApiContractTests
         Assert.True(building.TryGetProperty("buildTime", out _));
         Assert.Equal("date-time", building.GetProperty("buildStartedAt").GetProperty("format").GetString());
         Assert.Equal("date-time", building.GetProperty("buildEndsAt").GetProperty("format").GetString());
-        Assert.True(building.TryGetProperty("farm", out _));
+        Assert.Contains("#/components/schemas/FarmStateDto", building.GetProperty("farm").GetRawText());
+        Assert.Contains("#/components/schemas/FarmStateDto", building.GetProperty("resource").GetRawText());
+        Assert.Contains("#/components/schemas/StashStateDto", building.GetProperty("stash").GetRawText());
+        Assert.False(schemas.GetProperty("StashStateDto").GetProperty("properties").TryGetProperty("storage", out _));
+        Assert.Contains("#/components/schemas/InventoryItemEnum", building.GetProperty("harvestItem").GetRawText());
         Assert.True(building.TryGetProperty("upgradeRequirement", out _));
         Assert.True(building.TryGetProperty("upgradeTime", out _));
         Assert.True(command.TryGetProperty("operation", out _));
@@ -24,9 +47,39 @@ public class OpenApiContractTests
         Assert.True(command.TryGetProperty("revision", out _));
         Assert.True(command.TryGetProperty("respawnInterval", out _));
         Assert.True(command.TryGetProperty("harvestExperience", out _));
-        Assert.True(schemas.GetProperty("HideoutDto").GetProperty("properties").TryGetProperty("herbalismLevel", out _));
+        Assert.True(hideout.TryGetProperty("herbalismLevel", out _));
+        Assert.True(hideout.TryGetProperty("miningLevel", out _));
+        Assert.True(hideout.TryGetProperty("lumberjackLevel", out _));
         Assert.False(command.TryGetProperty("characterId", out _));
         Assert.False(building.TryGetProperty("status", out _));
+    }
+
+    [Fact]
+    public void Hideout_ResourceSchemaAllowsEverySerializedField()
+    {
+        using var specification = OpenSpecification();
+        var schema = specification.RootElement.GetProperty("components").GetProperty("schemas")
+            .GetProperty("FarmStateDto");
+
+        var response = new FarmStateDto
+        {
+            Level = 1,
+            UpgradeEndsAt = DateTimeOffset.UnixEpoch.AddMinutes(1),
+            Revision = 3,
+            Slots = [new FarmSlot { Ready = InventoryItemEnum.Chamomile }, new FarmSlot()],
+            Capacity = 2
+        };
+
+        var payload = JsonSerializer.SerializeToElement(response, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var properties = schema.GetProperty("properties");
+        var propertyNames = payload.EnumerateObject()
+            .Select(property => property.Name)
+            .OrderBy(name => name)
+            .ToArray();
+
+        Assert.False(schema.TryGetProperty("allOf", out _));
+        Assert.Equal(["capacity", "level", "revision", "slots", "upgradeEndsAt"], propertyNames);
+        Assert.All(propertyNames, name => Assert.True(properties.TryGetProperty(name, out _)));
     }
 
     [Theory]

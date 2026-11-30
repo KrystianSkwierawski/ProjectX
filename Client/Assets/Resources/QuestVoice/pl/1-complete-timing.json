@@ -1,0 +1,18 @@
+{
+  "text": "O dwie przeszkody mniej. Może nawet skończę coś przed następną przerwą. Niczego nie obiecuję.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "O dwie przeszkody mniej."
+    },
+    {
+      "startSample": 46678,
+      "text": "Może nawet skończę coś przed następną przerwą."
+    },
+    {
+      "startSample": 120492,
+      "text": "Niczego nie obiecuję."
+    }
+  ]
+}

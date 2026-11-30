@@ -1,0 +1,14 @@
+{
+  "text": "These go straight into the supplies. No little side projects on the way.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "These go straight into the supplies."
+    },
+    {
+      "startSample": 54870,
+      "text": "No little side projects on the way."
+    }
+  ]
+}

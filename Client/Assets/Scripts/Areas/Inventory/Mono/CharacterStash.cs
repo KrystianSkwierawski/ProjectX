@@ -33,6 +33,7 @@ namespace Assets.Scripts.Areas.Inventory.Mono
         private bool _clientBusy;
         private bool _wantsOpen;
         private int _viewGeneration;
+        private StashStation _clientStation;
 
         public bool IsBusy => _clientBusy;
 
@@ -57,23 +58,25 @@ namespace Assets.Scripts.Areas.Inventory.Mono
                 return;
             }
 
-            var station = StashStation.Instance;
-            var available = station != null && station.IsInRange(transform)
-                && !GetComponent<DungeonTravel>().IsTransitioning;
+            var travel = GetComponent<DungeonTravel>();
 
-            if (_wantsOpen && (!available || Keyboard.current?.escapeKey.wasPressedThisFrame == true
+            if (_wantsOpen && (!CanUseClientStation(_clientStation) || Keyboard.current?.escapeKey.wasPressedThisFrame == true
                 || TradeUI.Instance?.HasSession == true))
             {
                 Close();
             }
 
             var mouse = Mouse.current;
-            var hover = available && mouse != null && Camera.main != null && !InputFocusUI.IsAnyInputFocused
-                && !(EventSystem.current?.IsPointerOverGameObject() ?? false)
-                && Physics.Raycast(Camera.main.ScreenPointToRay(mouse.position.ReadValue()), out var hit)
-                && hit.collider.GetComponent<StashStation>() == station;
+            StashStation station = null;
 
-            if (!hover)
+            if (!travel.IsTransitioning && mouse != null && Camera.main != null && !InputFocusUI.IsAnyInputFocused
+                && !(EventSystem.current?.IsPointerOverGameObject() ?? false)
+                && Physics.Raycast(Camera.main.ScreenPointToRay(mouse.position.ReadValue()), out var hit))
+            {
+                station = hit.collider.GetComponentInParent<StashStation>();
+            }
+
+            if (!CanUseClientStation(station))
             {
                 CursorUI.Instance.ShowDefault();
 
@@ -84,21 +87,30 @@ namespace Assets.Scripts.Areas.Inventory.Mono
 
             if (mouse.rightButton.wasPressedThisFrame && !_clientBusy)
             {
-                if (TradeUI.Instance?.OpenAfterTrade(Open) != true)
+                if (TradeUI.Instance?.OpenAfterTrade(() => Open(station)) != true)
                 {
-                    Open();
+                    Open(station);
                 }
             }
         }
 
-        private void Open()
+        private bool CanUseClientStation(StashStation station)
         {
-            if (!IsSpawned || StashStation.Instance == null || !StashStation.Instance.IsInRange(transform))
+            var travel = GetComponent<DungeonTravel>();
+
+            return station != null && station.IsAvailable && station.IsInRange(transform) && !travel.IsTransitioning
+                && travel.IsViewingHideout(station.Building.InstanceId);
+        }
+
+        private void Open(StashStation station)
+        {
+            if (!IsSpawned || !CanUseClientStation(station))
             {
                 return;
             }
 
             _wantsOpen = true;
+            _clientStation = station;
             _viewGeneration++;
             Request(StashOperationEnum.Read, -1, null, null);
         }
@@ -106,6 +118,7 @@ namespace Assets.Scripts.Areas.Inventory.Mono
         public void Close()
         {
             _wantsOpen = false;
+            _clientStation = null;
             _viewGeneration++;
             StashUI.Instance?.Hide();
         }
@@ -126,12 +139,16 @@ namespace Assets.Scripts.Areas.Inventory.Mono
         private void AccessServerRpc(StashOperationEnum operation, long revision, int source, int target,
             InventoryItemEnum expectedType, int expectedCount, int generation)
         {
-            var station = StashStation.Instance;
+            var travel = GetComponent<DungeonTravel>();
+            var room = travel.CurrentRoom;
+            var hasStation = travel.CurrentSceneName == nameof(LocationEnum.HideoutScene) && room != null
+                && room.GetComponentsInChildren<StashStation>()
+                    .Any(x => x.IsAvailable && x.IsInRange(transform) && x.Building.InstanceId == travel.CurrentInstanceId);
+
             var allowed = !_serverBusy && Enum.IsDefined(typeof(StashOperationEnum), operation)
                 && UserManager.Instance.TryGetPlayerSessionId(OwnerClientId, out _)
                 && UserManager.Instance.Characters.TryGetValue(OwnerClientId, out var character) && character.Health > 0
-                && DungeonTravel.CanInteract(OwnerClientId) && DungeonTravel.GetInstanceId(OwnerClientId) == 0
-                && station != null && station.IsInRange(transform)
+                && DungeonTravel.CanInteract(OwnerClientId) && hasStation
                 && !TradeServerState.IsInventoryReserved(OwnerClientId);
 
             if (!allowed)
@@ -209,11 +226,6 @@ namespace Assets.Scripts.Areas.Inventory.Mono
             _clientBusy = false;
             var result = string.IsNullOrEmpty(json) ? null : JsonSerializer.Deserialize<CharacterStashDto>(json);
 
-            if (result?.CharacterInventory != null)
-            {
-                GetComponent<CharacterInventory>().ApplyAuthoritativeInventory(result.CharacterInventory);
-            }
-
             GetComponent<CharacterInventory>().ReloadAuthoritativeInventory();
             RefreshQuestsAsync(_lifetime.Token).Forget();
 
@@ -228,8 +240,7 @@ namespace Assets.Scripts.Areas.Inventory.Mono
                 return;
             }
 
-            if (_wantsOpen && generation == _viewGeneration && StashStation.Instance != null
-                && StashStation.Instance.IsInRange(transform) && !GetComponent<DungeonTravel>().IsTransitioning)
+            if (_wantsOpen && generation == _viewGeneration && CanUseClientStation(_clientStation))
             {
                 StashUI.Instance.Show(result);
             }

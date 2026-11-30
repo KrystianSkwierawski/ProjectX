@@ -7,7 +7,17 @@ namespace Assets.Scripts.Areas.Hideout
     public enum HideoutBuildingEnum
     {
         None = 0,
-        Farm = 1
+        Farm = 1,
+        Alchemy = 2,
+        Blacksmithing = 3,
+        Cooking = 4,
+        Forestry = 5,
+        FishingPond = 6,
+        PurpleMine = 7,
+        WhiteMine = 8,
+        CopperMine = 9,
+        BlackMine = 10,
+        Stash = 11
     }
 
     public enum HideoutOperationEnum
@@ -42,6 +52,17 @@ namespace Assets.Scripts.Areas.Hideout
         public DateTimeOffset? ReadyAt { get; set; }
     }
 
+    public sealed class StashStateDto
+    {
+        public int Level { get; set; } = 1;
+
+        public DateTimeOffset? UpgradeEndsAt { get; set; }
+
+        public long Revision { get; set; }
+
+        public int Capacity => Level * 24;
+    }
+
     public class HideoutDto
     {
         public string Outcome { get; set; }
@@ -49,6 +70,10 @@ namespace Assets.Scripts.Areas.Hideout
         public DateTimeOffset CurrentTime { get; set; }
 
         public byte HerbalismLevel { get; set; }
+
+        public byte MiningLevel { get; set; }
+
+        public byte LumberjackLevel { get; set; }
 
         public HideoutBuildingDto[] Buildings { get; set; }
 
@@ -70,6 +95,12 @@ namespace Assets.Scripts.Areas.Hideout
         public DateTimeOffset? BuildEndsAt { get; set; }
 
         public FarmStateDto Farm { get; set; }
+
+        public FarmStateDto Resource { get; set; }
+
+        public StashStateDto Stash { get; set; }
+
+        public InventoryItemEnum HarvestItem { get; set; }
 
         public HideoutRequirementDto UpgradeRequirement { get; set; }
 

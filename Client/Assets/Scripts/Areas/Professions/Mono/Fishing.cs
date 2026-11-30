@@ -1,9 +1,11 @@
 using Assets.Scripts.Areas.Character.Mono;
 using System;
+using System.Threading;
 using Assets.Scripts.Areas.Character;
 using Assets.Scripts.Areas.Character.Enums;
 using Assets.Scripts.Areas.Character.Subscriptions;
 using Assets.Scripts.Areas.Character.UI;
+using Assets.Scripts.Areas.Hideout;
 using Assets.Scripts.Areas.Inventory.Enums;
 using Assets.Scripts.Areas.Shared.Enums;
 using Assets.Scripts.Areas.Shared.Extensions;
@@ -45,6 +47,15 @@ public class Fishing : NetworkBehaviour
     private GameObject[] _waters;
     private bool _isCasting = false;
     private float _castTime = 30f;
+    private InventoryItemEnum _castingTool;
+    private InventoryItemEnum _serverTool;
+    private float _serverFishingRate;
+    private Vector3 _serverPosition;
+    private double _serverExpiresAt;
+    private CancellationTokenSource _spawnCancellation;
+
+    private Assets.Scripts.Areas.Character.Models.CharacterDto Character =>
+        UserManager.Instance.Characters.TryGetValue(OwnerClientId, out var character) ? character : null;
     private float _castTimer = 0f;
 
     private bool _isInterrupted = false;
@@ -86,6 +97,8 @@ public class Fishing : NetworkBehaviour
 
     public override void OnNetworkSpawn()
     {
+        _spawnCancellation = new CancellationTokenSource();
+        _isCasting = false;
         ToggleLine(false);
         SetFishingRodActive(_active.Value);
         _active.OnValueChanged += OnRodActiveChanged;
@@ -111,9 +124,19 @@ public class Fishing : NetworkBehaviour
     [ServerRpc]
     private void CheckLootServerRpc()
     {
-        if (!DungeonTravel.CanInteract(OwnerClientId) || DungeonTravel.GetInstanceId(OwnerClientId) != 0)
+        if (!IsServerCastInCurrentLocation()
+            || !GatheringTools.Require(Character, ExperienceTypeEnum.Fishing, false)
+            || GatheringTools.GetTool(Character, ExperienceTypeEnum.Fishing) != _serverTool
+            || !_active.Value || !_canFishOut.Value || _bait == null
+            || Time.timeAsDouble > _serverExpiresAt
+            || Vector3.Distance(transform.position, _serverPosition) > 0.15f)
         {
-            Debug.LogWarning($"World interaction rejected during dungeon travel. ClientId: {OwnerClientId}.");
+            Debug.LogWarning($"[Fishing] Catch rejected: travel, tool, bait or bite invalid; owner={OwnerClientId}.");
+
+            if (!GatheringTools.Matches(GatheringTools.GetTool(Character, ExperienceTypeEnum.Fishing), ExperienceTypeEnum.Fishing))
+            {
+                FishingRejectedClientRpc(true, OwnerClientId.ToClientRpcParams());
+            }
 
             return;
         }
@@ -121,7 +144,8 @@ public class Fishing : NetworkBehaviour
         _canFishOut.Value = false;
         var playerSessionId = UserManager.Instance.GetPlayerSessionId(OwnerClientId);
 
-        // TODO: validation
+        Debug.Log($"[Fishing] Catch accepted; owner={OwnerClientId}.");
+
         CheckLootSubscription.Instance.Invoke(OwnerClientId.ToString(), new CheckLootSubscriptionEvent
         {
             GameObjectName = nameof(InventoryItemEnum.Fish)
@@ -133,6 +157,8 @@ public class Fishing : NetworkBehaviour
             Type = ExperienceTypeEnum.Fishing,
             PlayerSessionId = playerSessionId
         });
+
+        DespawnBait();
     }
 
     private void Update()
@@ -150,11 +176,26 @@ public class Fishing : NetworkBehaviour
 
         if (IsServer)
         {
+            if (_active.Value && (!IsServerCastInCurrentLocation()
+                || GatheringTools.GetTool(Character, ExperienceTypeEnum.Fishing) != _serverTool
+                || Vector3.Distance(transform.position, _serverPosition) > 0.15f
+                || Time.timeAsDouble > _serverExpiresAt))
+            {
+                Debug.Log($"[Fishing] Cast cancelled: movement, timeout or equipped tool changed; owner={OwnerClientId}.");
+                var missingTool = !GatheringTools.Matches(GatheringTools.GetTool(Character, ExperienceTypeEnum.Fishing), ExperienceTypeEnum.Fishing);
+                DespawnBait();
+                FishingRejectedClientRpc(missingTool, OwnerClientId.ToClientRpcParams());
+            }
+
             CheckCanFishOut();
 
             CheckFishBrokeOff();
         }
     }
+
+    private bool IsServerCastInCurrentLocation() => DungeonTravel.CanInteract(OwnerClientId)
+        && _bait != null
+        && _bait.GetComponent<DungeonWorldObject>().InstanceId == DungeonTravel.GetInstanceId(OwnerClientId);
 
     private void LateUpdate()
     {
@@ -183,7 +224,7 @@ public class Fishing : NetworkBehaviour
         }
 
         float perSecondProb = 0.10f;
-        float chance = 1f - Mathf.Pow(1f - perSecondProb, Time.deltaTime);
+        float chance = 1f - Mathf.Pow(1f - perSecondProb, Time.deltaTime * _serverFishingRate);
 
         if (UnityEngine.Random.value < chance)
         {
@@ -232,6 +273,7 @@ public class Fishing : NetworkBehaviour
     private async UniTask SimulateBaitBiteAsync()
     {
         var version = _baitVersion;
+        var cancellationToken = _spawnCancellation.Token;
         var baitTransform = _bait.transform;
         var startPos = baitTransform.position;
 
@@ -247,7 +289,7 @@ public class Fishing : NetworkBehaviour
             float t = Mathf.Clamp01(elapsed / sinkDuration);
             float smooth = Mathf.SmoothStep(0f, 1f, t);
             baitTransform.position = Vector3.Lerp(startPos, downPos, smooth);
-            await UniTask.Yield();
+            await UniTask.Yield(cancellationToken);
 
             if (!IsSpawned || version != _baitVersion || baitTransform == null)
             {
@@ -256,7 +298,7 @@ public class Fishing : NetworkBehaviour
         }
 
         // short pause at the bottom so movement is noticeable
-        await UniTask.Delay(TimeSpan.FromSeconds(UnityEngine.Random.Range(0.05f, 0.15f)));
+        await UniTask.Delay(TimeSpan.FromSeconds(UnityEngine.Random.Range(0.05f, 0.15f)), cancellationToken: cancellationToken);
 
         if (!IsSpawned || version != _baitVersion || baitTransform == null)
         {
@@ -273,7 +315,7 @@ public class Fishing : NetworkBehaviour
             float t = Mathf.Clamp01(elapsed / returnDuration);
             float smooth = Mathf.SmoothStep(0f, 1f, t);
             baitTransform.position = Vector3.Lerp(fromPos, startPos, smooth);
-            await UniTask.Yield();
+            await UniTask.Yield(cancellationToken);
 
             if (!IsSpawned || version != _baitVersion || baitTransform == null)
             {
@@ -291,7 +333,7 @@ public class Fishing : NetworkBehaviour
             bobElapsed += Time.deltaTime;
             float bob = Mathf.Sin(bobElapsed * bobFreq) * bobAmp;
             baitTransform.position = startPos + Vector3.up * bob;
-            await UniTask.Yield();
+            await UniTask.Yield(cancellationToken);
 
             if (!IsSpawned || version != _baitVersion || baitTransform == null)
             {
@@ -328,8 +370,8 @@ public class Fishing : NetworkBehaviour
 
         if (mouse.rightButton.wasPressedThisFrame)
         {
-            StopCasting();
             CheckLootServerRpc();
+            StopCasting();
         }
     }
 
@@ -337,6 +379,11 @@ public class Fishing : NetworkBehaviour
     {
         if (!InputFocusUI.IsAnyInputFocused && !_isCasting && !_isInterrupted && _input.Move == Vector2.zero && !_input.Jump && Keyboard.current.fKey.wasPressedThisFrame)
         {
+            if (!GatheringTools.Require(Character, ExperienceTypeEnum.Fishing, true))
+            {
+                return;
+            }
+
             if (!TryGetNearestWater(out var water, out var waterCollider))
             {
                 Debug.Log("Not near water");
@@ -355,7 +402,8 @@ public class Fishing : NetworkBehaviour
                 return;
             }
 
-            SpawnBaitServerRpc(spawnPos);
+            _castingTool = GatheringTools.GetTool(Character, ExperienceTypeEnum.Fishing);
+            _castTime = GatheringTools.Duration(30f, Character.EffectiveFishing);
 
             _originalBarColor = PlayerUI.Instance.CastProgressBar.color;
             _isCasting = true;
@@ -363,22 +411,37 @@ public class Fishing : NetworkBehaviour
             PlayerUI.Instance.UpdateCastBar(_castTimer / _castTime);
 
             AudioManager.Instance.TryPlayOneShot(AudioTypeEnum.FishCast, 0.5f);
+            SpawnBaitServerRpc(spawnPos);
         }
     }
 
     [ServerRpc]
     private void SpawnBaitServerRpc(Vector3 spawnPos)
     {
-        if (!DungeonTravel.CanInteract(OwnerClientId) || DungeonTravel.GetInstanceId(OwnerClientId) != 0)
+        if (!DungeonTravel.CanInteract(OwnerClientId)
+            || !GatheringTools.Require(Character, ExperienceTypeEnum.Fishing, false)
+            || _active.Value || !TryGetNearestWater(out _, out var waterCollider)
+            || !IsPointInsideBoundsHorizontalXZ(spawnPos, waterCollider.bounds)
+            || float.IsNaN(spawnPos.sqrMagnitude) || float.IsInfinity(spawnPos.sqrMagnitude)
+            || Mathf.Abs(spawnPos.y - waterCollider.bounds.max.y) > 1f
+            || Vector3.Distance(transform.position, spawnPos) > _maxCastDistance + 1f)
         {
-            Debug.LogWarning($"World interaction rejected during dungeon travel. ClientId: {OwnerClientId}.");
-
+            Debug.LogWarning($"[Fishing] Cast rejected; owner={OwnerClientId}.");
+            FishingRejectedClientRpc(!GatheringTools.Matches(GatheringTools.GetTool(Character, ExperienceTypeEnum.Fishing), ExperienceTypeEnum.Fishing), OwnerClientId.ToClientRpcParams());
             return;
         }
 
-        // TODO: validation
+        _serverTool = GatheringTools.GetTool(Character, ExperienceTypeEnum.Fishing);
+        _serverPosition = transform.position;
+        var stat = Character.EffectiveFishing;
+        var duration = GatheringTools.Duration(30f, stat);
+
+        _serverFishingRate = GatheringTools.Rate(stat);
+        _serverExpiresAt = Time.timeAsDouble + duration;
+
         _bait = _pool.Get();
         _bait.transform.SetPositionAndRotation(spawnPos, Quaternion.identity);
+        _bait.GetComponent<DungeonWorldObject>().InstanceId = DungeonTravel.GetInstanceId(OwnerClientId);
         var networkObject = _bait.GetComponent<NetworkObject>();
         networkObject.SpawnWithOwnership(OwnerClientId);
         _visibleBait.Value = networkObject;
@@ -386,11 +449,17 @@ public class Fishing : NetworkBehaviour
         _active.Value = true;
         GetComponent<DuckActionPresentation>()?.SetProfession(DuckActionEnum.Fishing, true);
 
-        NotifyBaitSpawnedClientRpc((NetworkObjectReference)networkObject);
+        NotifyBaitSpawnedClientRpc((NetworkObjectReference)networkObject, duration);
+        Debug.Log($"[Fishing] Cast started; owner={OwnerClientId}, bait={networkObject.NetworkObjectId}, stat={stat}, duration={duration:F2}s.");
     }
 
     [ServerRpc]
     private void DespawnServerRpc()
+    {
+        DespawnBait();
+    }
+
+    private void DespawnBait()
     {
         var bait = _bait;
         _bait = null;
@@ -400,7 +469,11 @@ public class Fishing : NetworkBehaviour
         GetComponent<DuckActionPresentation>()?.SetProfession(DuckActionEnum.Fishing, false);
         _canFishOut.Value = false;
         _fishBrokeOffTimer = 0f;
-        NotifyBaitDespawnedClientRpc();
+
+        if (IsSpawned)
+        {
+            NotifyBaitDespawnedClientRpc();
+        }
 
         if (bait != null && bait.GetComponent<NetworkObject>().IsSpawned)
         {
@@ -423,6 +496,17 @@ public class Fishing : NetworkBehaviour
     {
         if (!_isCasting)
         {
+            return;
+        }
+
+        if (GatheringTools.GetTool(Character, ExperienceTypeEnum.Fishing) != _castingTool)
+        {
+            if (!GatheringTools.Matches(GatheringTools.GetTool(Character, ExperienceTypeEnum.Fishing), ExperienceTypeEnum.Fishing))
+            {
+                GatheringTools.ShowFailure(ExperienceTypeEnum.Fishing);
+            }
+
+            InterruptCast();
             return;
         }
 
@@ -497,6 +581,11 @@ public class Fishing : NetworkBehaviour
 
         foreach (var water in _waters)
         {
+            if (!CanFishIn(water))
+            {
+                continue;
+            }
+
             var col = water.GetComponent<Collider>();
             Vector3 closestPoint = (col != null) ? col.ClosestPoint(transform.position) : water.transform.position;
             float dist = Vector3.Distance(closestPoint, transform.position);
@@ -520,6 +609,26 @@ public class Fishing : NetworkBehaviour
         }
 
         return nearest != null && nearestCollider != null;
+    }
+
+    private bool CanFishIn(GameObject water)
+    {
+        var travel = GetComponent<DungeonTravel>();
+        var building = water.GetComponentInParent<HideoutBuilding>();
+
+        if (building == null)
+        {
+            return travel.CurrentInstanceId == 0 && water.scene.name == DungeonTravel.WorldScene;
+        }
+
+        if (building.BuildingId != HideoutBuildingEnum.FishingPond || !building.IsComplete)
+        {
+            return false;
+        }
+
+        return IsServer ? travel.CurrentRoom != null && building.InstanceId == travel.CurrentInstanceId
+            && building.transform.IsChildOf(travel.CurrentRoom.transform)
+            : travel.IsViewingHideout(building.InstanceId);
     }
 
     private Vector3 ClampAimAngle(float maxDegrees)
@@ -560,12 +669,16 @@ public class Fishing : NetworkBehaviour
     {
         spawn = Vector3.zero;
 
-        float start = Mathf.Clamp(_preferredCastDistance, _minCastDistance, _maxCastDistance);
+        // The pond can end before the world cast reaches its first sample.
+        const float pondStep = 0.25f;
+        var isHideoutPond = waterObject.GetComponentInParent<HideoutBuilding>()?.BuildingId == HideoutBuildingEnum.FishingPond;
+        var start = isHideoutPond ? pondStep : Mathf.Clamp(_preferredCastDistance, _minCastDistance, _maxCastDistance);
+        var step = isHideoutPond ? pondStep : _castDistanceStep;
         var bounds = waterCollider.bounds;
 
         Debug.Log($"TryFindSpawnPointInWater: bounds.min.y={bounds.min.y:F3}, bounds.max.y={bounds.max.y:F3}, startD={start}, maxD={_maxCastDistance}");
 
-        for (float d = start; d <= _maxCastDistance; d += _castDistanceStep)
+        for (float d = start; d <= _maxCastDistance; d += step)
         {
             var candidate = origin + aimDir * d;
             var rayStart = candidate + Vector3.up * _verticalRaycastHeight;
@@ -653,6 +766,16 @@ public class Fishing : NetworkBehaviour
 
     public override void OnNetworkDespawn()
     {
+        _spawnCancellation?.Cancel();
+        _spawnCancellation?.Dispose();
+        _spawnCancellation = null;
+        _isCasting = false;
+
+        if (IsServer && _bait != null)
+        {
+            DespawnBait();
+        }
+
         _baitVersion++;
         _bait = null;
         ToggleLine(false);
@@ -661,13 +784,42 @@ public class Fishing : NetworkBehaviour
         base.OnNetworkDespawn();
     }
 
+    public override void OnDestroy()
+    {
+        _spawnCancellation?.Cancel();
+        _spawnCancellation?.Dispose();
+        _spawnCancellation = null;
+
+        base.OnDestroy();
+    }
+
     [ClientRpc]
-    private void NotifyBaitSpawnedClientRpc(NetworkObjectReference networkObjectRef)
+    private void FishingRejectedClientRpc(bool toolMissing, ClientRpcParams rpcParams = default)
+    {
+        if (_isCasting)
+        {
+            InterruptCast();
+        }
+
+        if (toolMissing)
+        {
+            GatheringTools.ShowFailure(ExperienceTypeEnum.Fishing);
+        }
+    }
+
+    [ClientRpc]
+    private void NotifyBaitSpawnedClientRpc(NetworkObjectReference networkObjectRef, float duration)
     {
         if (networkObjectRef.TryGet(out var networkObject))
         {
             _bait = networkObject.gameObject;
             ToggleLine(true);
+
+            if (IsOwner && _isCasting)
+            {
+                _castTime = duration;
+                _castTimer = duration;
+            }
         }
     }
 

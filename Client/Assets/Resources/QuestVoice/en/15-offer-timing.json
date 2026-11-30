@@ -1,0 +1,22 @@
+{
+  "text": "Two black bars are all I still need. I realise I said almost finished a while ago. That referred to the planning. Bring the bars and the actual work can finally catch up.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Two black bars are all I still need."
+    },
+    {
+      "startSample": 56918,
+      "text": "I realise I said almost finished a while ago."
+    },
+    {
+      "startSample": 125100,
+      "text": "That referred to the planning."
+    },
+    {
+      "startSample": 167938,
+      "text": "Bring the bars and the actual work can finally catch up."
+    }
+  ]
+}

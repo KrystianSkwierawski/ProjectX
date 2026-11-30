@@ -145,6 +145,151 @@ public class HideoutTests
     }
 
     [Fact]
+    public async Task Forestry_PersistsSeedConsumptionAndAwardsTheMatchingWoodAndProfessionExperience()
+    {
+        await using var context = await CreateContext(5, HideoutBuildingEnum.Forestry);
+        var clock = new Clock();
+        var inventory = await context.CharacterInventories.SingleAsync();
+        inventory.Inventory.Add(InventoryItemEnum.Wood, 2, inventory.Count);
+        inventory.Inventory.Add(InventoryItemEnum.BirchSeed, 2, inventory.Count);
+
+        await context.SaveChangesAsync();
+
+        var built = await Handler(context, clock).Handle(new(HideoutBuildingEnum.Forestry), default);
+        var revision = built.Buildings.Single().Resource!.Revision;
+        clock.Now = clock.Now.AddSeconds(5);
+
+        var planted = await Handler(context, clock).Handle(new(HideoutBuildingEnum.Forestry,
+            HideoutOperationEnum.Deposit, 0, 2, InventoryItemEnum.BirchSeed, 2, revision), default);
+
+        Assert.Equal("Applied", planted.Outcome);
+        Assert.Equal(0, planted.CharacterInventory!.Inventory.Items[2].Count);
+
+        context.ChangeTracker.Clear();
+        clock.Now = clock.Now.AddDays(7);
+
+        var read = await Handler(context, clock).Handle(new(), default);
+        var slot = read.Buildings.Single().Resource!.Slots[0];
+
+        Assert.Equal(1, slot.Seeds.Count);
+        Assert.Equal(InventoryItemEnum.BirchWood, slot.Ready);
+
+        var harvest = new AccessHideoutCommand(HideoutBuildingEnum.Forestry, HideoutOperationEnum.Harvest,
+            Slot: 0, Revision: read.Buildings.Single().Resource!.Revision, HarvestExperience: 100);
+        var harvested = await Handler(context, clock).Handle(harvest, default);
+        var repeated = await Handler(context, clock).Handle(harvest, default);
+
+        Assert.Equal("Applied", harvested.Outcome);
+        Assert.Equal("StaleState", repeated.Outcome);
+        Assert.Equal(2, harvested.LumberjackLevel);
+        Assert.Equal(1, harvested.HerbalismLevel);
+        Assert.Single(repeated.CharacterInventory!.Inventory.Items, x => x.Type == InventoryItemEnum.BirchWood);
+        Assert.Equal(ExperienceTypeEnum.Lumberjack, (await context.CharacterExperiences.SingleAsync()).Type);
+    }
+
+    [Fact]
+    public async Task Mine_UpgradeAndOfflineRespawn_DoNotMultiplyHarvestsOrConsumeSeeds()
+    {
+        await using var context = await CreateContext(5, HideoutBuildingEnum.CopperMine);
+        var clock = new Clock();
+        var inventory = await context.CharacterInventories.SingleAsync();
+        inventory.Inventory.Add(InventoryItemEnum.Wood, 8, inventory.Count);
+
+        await context.SaveChangesAsync();
+
+        var built = await Handler(context, clock).Handle(new(HideoutBuildingEnum.CopperMine), default);
+        var revision = built.Buildings.Single().Resource!.Revision;
+        clock.Now = built.Buildings.Single().BuildEndsAt!.Value;
+
+        var upgrading = await Handler(context, clock).Handle(new(HideoutBuildingEnum.CopperMine,
+            HideoutOperationEnum.Upgrade, Revision: revision), default);
+
+        Assert.Equal("Applied", upgrading.Outcome);
+        Assert.Equal(2, upgrading.Buildings.Single().Resource!.Capacity);
+
+        context.ChangeTracker.Clear();
+        clock.Now = clock.Now.AddDays(7);
+
+        var ready = await Handler(context, clock).Handle(new(), default);
+        var mine = ready.Buildings.Single().Resource!;
+
+        Assert.Equal(4, mine.Capacity);
+        Assert.Equal(4, mine.Slots.Count(x => x.Ready == InventoryItemEnum.CopperOre));
+        Assert.All(mine.Slots, x => Assert.True(x.Seeds.IsEmpty));
+
+        var harvest = new AccessHideoutCommand(HideoutBuildingEnum.CopperMine, HideoutOperationEnum.Harvest,
+            Slot: 3, Revision: mine.Revision, HarvestExperience: 100);
+        var harvested = await Handler(context, clock).Handle(harvest, default);
+        var replayed = await Handler(context, clock).Handle(harvest, default);
+
+        Assert.Equal("Applied", harvested.Outcome);
+        Assert.Equal("StaleState", replayed.Outcome);
+        Assert.Equal(2, harvested.MiningLevel);
+        Assert.Equal(1, replayed.CharacterInventory!.Inventory.Items.Sum(x => x.Type == InventoryItemEnum.CopperOre ? x.Count : 0));
+        Assert.Equal(clock.Now.AddSeconds(5), harvested.Buildings.Single().Resource!.Slots[3].ReadyAt);
+    }
+
+    [Fact]
+    public async Task Stash_UpgradesFrom24Through48To72()
+    {
+        await using var context = await CreateContext(5, HideoutBuildingEnum.Stash);
+        var clock = new Clock();
+        var inventory = await context.CharacterInventories.SingleAsync();
+        inventory.Inventory.Add(InventoryItemEnum.Wood, 8, inventory.Count);
+
+        await context.SaveChangesAsync();
+
+        var built = await Handler(context, clock).Handle(new(HideoutBuildingEnum.Stash), default);
+        var stash = built.Buildings.Single().Stash!;
+        clock.Now = built.Buildings.Single().BuildEndsAt!.Value;
+
+        Assert.Equal(24, stash.Capacity);
+
+        foreach (var capacity in new[] { 48, 72 })
+        {
+            var upgrading = await Handler(context, clock).Handle(new(HideoutBuildingEnum.Stash,
+                HideoutOperationEnum.Upgrade, Revision: stash.Revision), default);
+
+            Assert.Equal("Applied", upgrading.Outcome);
+            Assert.Equal(capacity - 24, upgrading.Buildings.Single().Stash!.Capacity);
+
+            clock.Now = upgrading.Buildings.Single().Stash!.UpgradeEndsAt!.Value;
+            context.ChangeTracker.Clear();
+
+            var read = await Handler(context, clock).Handle(new(), default);
+            stash = read.Buildings.Single().Stash!;
+
+            Assert.Equal(capacity, stash.Capacity);
+        }
+    }
+
+    [Theory]
+    [InlineData(HideoutBuildingEnum.Alchemy)]
+    [InlineData(HideoutBuildingEnum.Blacksmithing)]
+    [InlineData(HideoutBuildingEnum.Cooking)]
+    [InlineData(HideoutBuildingEnum.FishingPond)]
+    public async Task StationsAndPond_CanBeBuiltWithoutUpgradeState(HideoutBuildingEnum building)
+    {
+        await using var context = await CreateContext(5, building);
+        var clock = new Clock();
+        var inventory = await context.CharacterInventories.SingleAsync();
+        inventory.Inventory.Add(InventoryItemEnum.Wood, 2, inventory.Count);
+        inventory.Inventory.Add(InventoryItemEnum.CopperOre, 2, inventory.Count);
+
+        await context.SaveChangesAsync();
+
+        var built = await Handler(context, clock).Handle(new(building), default);
+        var definition = built.Buildings.Single();
+        clock.Now = definition.BuildEndsAt!.Value;
+        var upgrade = await Handler(context, clock).Handle(new(building, HideoutOperationEnum.Upgrade), default);
+
+        Assert.Equal("Applied", built.Outcome);
+        Assert.Equal("Unavailable", upgrade.Outcome);
+        Assert.Equal(0, definition.UpgradeTime);
+        Assert.Empty(definition.UpgradeRequirement.Items);
+    }
+
+    [Fact]
     public async Task Farm_UpgradeCostsOnce_UnlocksOnlyAfterDeadline_AndStopsAtSixSlots()
     {
         await using var context = await CreateContext(5);
@@ -263,16 +408,18 @@ public class HideoutTests
         Assert.Null(restored.Buildings.Single().Farm!.Slots[0].ReadyAt);
     }
 
-    private static async Task<ApplicationDbContext> CreateContext(int count)
+    private static async Task<ApplicationDbContext> CreateContext(int count, HideoutBuildingEnum building = HideoutBuildingEnum.Farm)
     {
         var context = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        var parameters = building.GetParameters();
+
         context.HideoutBuildingTypes.Add(new HideoutBuildingType
         {
-            Id = HideoutBuildingEnum.Farm,
-            Name = "Farm",
-            BuildTime = HideoutBuildingEnum.Farm.GetParameters().BuildTime,
-            Requirement = HideoutBuildingEnum.Farm.GetParameters().Requirement,
+            Id = building,
+            Name = building.ToString(),
+            BuildTime = parameters.BuildTime,
+            Requirement = parameters.Requirement,
             Status = StatusEnum.Active
         });
         context.Characters.Add(new Character

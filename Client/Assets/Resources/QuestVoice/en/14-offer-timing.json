@@ -1,0 +1,18 @@
+{
+  "text": "I need two copper bars. There were two here yesterday, but yesterday also had a project. Bring another pair and I will try to keep them for the work they were actually meant for.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "I need two copper bars."
+    },
+    {
+      "startSample": 42326,
+      "text": "There were two here yesterday, but yesterday also had a project."
+    },
+    {
+      "startSample": 129196,
+      "text": "Bring another pair and I will try to keep them for the work they were actually meant for."
+    }
+  ]
+}

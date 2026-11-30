@@ -1,0 +1,18 @@
+{
+  "text": "Potrzebuję dwóch puszek do uporządkowania drobiazgów. Kupno porządnych pojemników oznaczałoby przyznanie, że to już stałe hobby. Przynieś puszki, a nadal będziemy to nazywać szybkim sprzątaniem.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Potrzebuję dwóch puszek do uporządkowania drobiazgów."
+    },
+    {
+      "startSample": 77654,
+      "text": "Kupno porządnych pojemników oznaczałoby przyznanie, że to już stałe hobby."
+    },
+    {
+      "startSample": 192684,
+      "text": "Przynieś puszki, a nadal będziemy to nazywać szybkim sprzątaniem."
+    }
+  ]
+}

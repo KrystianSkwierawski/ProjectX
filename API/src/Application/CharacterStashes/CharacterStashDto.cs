@@ -9,7 +9,7 @@ public class CharacterStashDto
 
     public long Revision { get; set; }
 
-    public short Count { get; set; } = 64;
+    public short Count { get; set; }
 
     public InventoryDto? Inventory { get; set; }
 

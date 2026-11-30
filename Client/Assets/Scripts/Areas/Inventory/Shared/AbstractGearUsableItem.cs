@@ -165,6 +165,11 @@ namespace Assets.Scripts.Areas.Inventory.Shared
                 WeaponType = character.WeaponType,
                 AmmoType = character.AmmoType,
                 AmmoCount = character.AmmoCount,
+                FishingToolType = character.FishingToolType,
+                HerbalismToolType = character.HerbalismToolType,
+                LumberjackToolType = character.LumberjackToolType,
+                MiningToolType = character.MiningToolType,
+
             };
         }
 
@@ -223,6 +228,11 @@ namespace Assets.Scripts.Areas.Inventory.Shared
             private readonly InventoryItemEnum _weaponType;
             private readonly InventoryItemEnum _ammoType;
             private readonly int _ammoCount;
+            private readonly InventoryItemEnum _fishingToolType;
+            private readonly InventoryItemEnum _herbalismToolType;
+            private readonly InventoryItemEnum _lumberjackToolType;
+            private readonly InventoryItemEnum _miningToolType;
+
 
             public CharacterSnapshot(CharacterDto character)
             {
@@ -238,6 +248,11 @@ namespace Assets.Scripts.Areas.Inventory.Shared
                 _weaponType = character.WeaponType;
                 _ammoType = character.AmmoType;
                 _ammoCount = character.AmmoCount;
+                _fishingToolType = character.FishingToolType;
+                _herbalismToolType = character.HerbalismToolType;
+                _lumberjackToolType = character.LumberjackToolType;
+                _miningToolType = character.MiningToolType;
+
             }
 
             public void Restore(CharacterDto character)
@@ -254,6 +269,11 @@ namespace Assets.Scripts.Areas.Inventory.Shared
                 character.WeaponType = _weaponType;
                 character.AmmoType = _ammoType;
                 character.AmmoCount = _ammoCount;
+                character.FishingToolType = _fishingToolType;
+                character.HerbalismToolType = _herbalismToolType;
+                character.LumberjackToolType = _lumberjackToolType;
+                character.MiningToolType = _miningToolType;
+
             }
         }
     }

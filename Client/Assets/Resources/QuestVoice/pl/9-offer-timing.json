@@ -1,0 +1,22 @@
+{
+  "text": "Mam drobną naprawę do zrobienia i potrzebuję dwóch kłód. Powinno pójść szybko. Tak samo mówiłem przed sprawdzeniem zapasów. Przynieś drewno, wtedy oszacuję czas na nieco lepszych podstawach.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Mam drobną naprawę do zrobienia i potrzebuję dwóch kłód."
+    },
+    {
+      "startSample": 88918,
+      "text": "Powinno pójść szybko."
+    },
+    {
+      "startSample": 136364,
+      "text": "Tak samo mówiłem przed sprawdzeniem zapasów."
+    },
+    {
+      "startSample": 204546,
+      "text": "Przynieś drewno, wtedy oszacuję czas na nieco lepszych podstawach."
+    }
+  ]
+}

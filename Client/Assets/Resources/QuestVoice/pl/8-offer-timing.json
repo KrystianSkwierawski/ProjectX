@@ -1,0 +1,18 @@
+{
+  "text": "Porządna przerwa wymaga kubka czegoś ciepłego. Do mojego brakuje rumianku. Przynieś dwa kwiaty, zanim uznam, że stanie przy pustym kubku też liczy się jako odpoczynek.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Porządna przerwa wymaga kubka czegoś ciepłego."
+    },
+    {
+      "startSample": 77142,
+      "text": "Do mojego brakuje rumianku."
+    },
+    {
+      "startSample": 133036,
+      "text": "Przynieś dwa kwiaty, zanim uznam, że stanie przy pustym kubku też liczy się jako odpoczynek."
+    }
+  ]
+}

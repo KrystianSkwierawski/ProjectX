@@ -1,0 +1,14 @@
+{
+  "text": "Exactly what I wanted. A little variety is worth putting on the schedule.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Exactly what I wanted."
+    },
+    {
+      "startSample": 43862,
+      "text": "A little variety is worth putting on the schedule."
+    }
+  ]
+}

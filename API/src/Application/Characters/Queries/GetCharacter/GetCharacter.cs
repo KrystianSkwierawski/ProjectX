@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using Microsoft.EntityFrameworkCore;
 using ProjectX.Application.Common.Extensions;
 using ProjectX.Application.Common.Interfaces;
@@ -44,6 +44,11 @@ public class GetCharacterQueryHandler : IRequestHandler<GetCharacterQuery, Chara
                 x.WeaponType,
                 x.AmmoType,
                 x.AmmoCount,
+                x.FishingToolType,
+                x.HerbalismToolType,
+                x.LumberjackToolType,
+                x.MiningToolType,
+
                 x.Name,
                 CharacterExperiences = x.CharacterExperiences
                     .Select(x => new
@@ -71,6 +76,11 @@ public class GetCharacterQueryHandler : IRequestHandler<GetCharacterQuery, Chara
             WeaponType = character.WeaponType,
             AmmoType = character.AmmoType,
             AmmoCount = character.AmmoCount,
+            FishingToolType = character.FishingToolType,
+            HerbalismToolType = character.HerbalismToolType,
+            LumberjackToolType = character.LumberjackToolType,
+            MiningToolType = character.MiningToolType,
+
             Levels = Enum.GetValues<ExperienceTypeEnum>()
                 .Where(x => x != ExperienceTypeEnum.None)
                 .ToDictionary(type => type, type => ExperienceProgression.GetLevel(character.CharacterExperiences

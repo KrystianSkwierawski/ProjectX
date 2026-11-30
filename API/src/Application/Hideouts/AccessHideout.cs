@@ -20,8 +20,6 @@ public record AccessHideoutCommand(HideoutBuildingEnum Building = HideoutBuildin
     public override string ToString() => $"Hideout {{ Building = {Building}, Operation = {Operation}, Slot = {Slot} }}";
 }
 
-// TODO: Extract per-building state/operation handlers when adding the next hideout type.
-// Data storage is generic; Farm dispatch and response projection are temporary.
 public class AccessHideoutCommandHandler(IApplicationDbContext context, ICurrentUserService user,
     TimeProvider time, ILogger<AccessHideoutCommandHandler> logger, IHideoutStateSerializer stateSerializer) : IRequestHandler<AccessHideoutCommand, HideoutDto>
 {
@@ -44,17 +42,23 @@ public class AccessHideoutCommandHandler(IApplicationDbContext context, ICurrent
             .Where(x => x.CharacterId == characterId)
             .ToListAsync(cancellationToken);
 
-        var farms = buildings
-            .Where(x => x.HideoutBuildingTypeId == HideoutBuildingEnum.Farm)
-            .ToDictionary(x => x.Id, x => (FarmState)DeserializeState(x)!);
+        var states = new Dictionary<CharacterHideout, UpgradeableHideoutState>();
 
         var dirty = new HashSet<CharacterHideout>();
         var now = time.GetUtcNow();
 
-        foreach (var building in buildings
-            .Where(x => x.HideoutBuildingTypeId == HideoutBuildingEnum.Farm && !x.IsUnderConstruction(now)))
+        foreach (var building in buildings)
         {
-            if (farms[building.Id].Advance(now))
+            var state = DeserializeState(building);
+
+            if (state == null)
+            {
+                continue;
+            }
+
+            states.Add(building, state);
+
+            if (!building.IsUnderConstruction(now) && AdvanceState(building, state, now))
             {
                 dirty.Add(building);
             }
@@ -105,31 +109,40 @@ public class AccessHideoutCommandHandler(IApplicationDbContext context, ICurrent
                     context.CharacterHideouts.Add(building);
                     buildings.Add(building);
 
-                    if (definition.Id == HideoutBuildingEnum.Farm)
+                    if (definition.Id.HarvestProfession() != ExperienceTypeEnum.None)
                     {
-                        farms[building.Id] = new FarmState();
+                        states.Add(building, FarmState.Start(definition.Id, building.BuildEndsAt));
+                        dirty.Add(building);
+                    }
+                    else if (definition.Id == HideoutBuildingEnum.Stash)
+                    {
+                        states.Add(building, new StashState());
                         dirty.Add(building);
                     }
 
                     inventoryChanged = true;
                 }
             }
-            else if (building == null || building.IsUnderConstruction(now) || request.Building != HideoutBuildingEnum.Farm)
+            else if (building == null || building.IsUnderConstruction(now) || !states.TryGetValue(building, out var state))
             {
                 outcome = "Unavailable";
             }
             else
             {
-                var farm = farms[building.Id];
-
-                if (request.Revision != farm.Revision)
+                if (request.Revision != state.Revision)
                 {
                     outcome = "StaleState";
                 }
                 else
                 {
-                    outcome = farm.Apply(request.Operation, request.Slot, request.InventorySlot, request.Item, request.Count,
-                        request.RespawnInterval, remaining, Math.Max(inventory.Count, remaining.Items.Count), now);
+                    outcome = request.Operation switch
+                    {
+                        HideoutOperationEnum.Upgrade => state.Upgrade(request.Building, remaining, now),
+                        _ when state is FarmState resource => resource.Apply(request.Building, request.Operation,
+                            request.Slot, request.InventorySlot, request.Item, request.Count, request.RespawnInterval,
+                            remaining, Math.Max(inventory.Count, remaining.Items.Count), now),
+                        _ => "Unavailable"
+                    };
 
                     if (outcome == "Applied")
                     {
@@ -164,17 +177,19 @@ public class AccessHideoutCommandHandler(IApplicationDbContext context, ICurrent
             context.CharacterExperiences.Add(new CharacterExperience
             {
                 CharacterId = characterId,
-                Type = ExperienceTypeEnum.Herbalism,
+                Type = request.Building.HarvestProfession(),
                 Amount = request.HarvestExperience
             });
         }
 
         foreach (var building in dirty)
         {
-            var farm = farms[building.Id];
+            var state = states[building];
 
-            farm.Revision++;
-            building.Data = stateSerializer.Serialize(farm);
+            state.Revision++;
+            building.Data = state is FarmState resource
+                ? stateSerializer.Serialize(resource)
+                : stateSerializer.Serialize((StashState)state);
         }
 
         if (inventoryChanged || dirty.Count > 0)
@@ -189,24 +204,40 @@ public class AccessHideoutCommandHandler(IApplicationDbContext context, ICurrent
             }
         }
 
-        var herbalismExperience = await context.CharacterExperiences
+        var professionExperience = await context.CharacterExperiences
             .Where(x => x.CharacterId == characterId)
-            .Where(x => x.Type == ExperienceTypeEnum.Herbalism)
-            .SumAsync(x => x.Amount, cancellationToken);
+            .Where(x => x.Type == ExperienceTypeEnum.Herbalism || x.Type == ExperienceTypeEnum.Mining
+                || x.Type == ExperienceTypeEnum.Lumberjack)
+            .GroupBy(x => x.Type)
+            .Select(x => new { Type = x.Key, Amount = x.Sum(y => y.Amount) })
+            .ToDictionaryAsync(x => x.Type, x => x.Amount, cancellationToken);
 
         return new HideoutDto
         {
             Outcome = outcome,
-            HerbalismLevel = ExperienceProgression.GetLevel(herbalismExperience),
+            HerbalismLevel = ExperienceProgression.GetLevel(professionExperience.GetValueOrDefault(ExperienceTypeEnum.Herbalism)),
+            MiningLevel = ExperienceProgression.GetLevel(professionExperience.GetValueOrDefault(ExperienceTypeEnum.Mining)),
+            LumberjackLevel = ExperienceProgression.GetLevel(professionExperience.GetValueOrDefault(ExperienceTypeEnum.Lumberjack)),
             CurrentTime = now,
             Buildings = definitions
                 .Select(definition =>
                 {
-                    var state = buildings
+                    var building = buildings
                         .Where(x => x.HideoutBuildingTypeId == definition.Id)
                         .SingleOrDefault();
 
-                    var farm = state != null ? DeserializeState(state) as FarmState : null;
+                    var state = building != null ? states.GetValueOrDefault(building) : null;
+                    var level = state?.Level ?? 1;
+                    var isFarm = definition.Id == HideoutBuildingEnum.Farm;
+
+                    var resource = state is FarmState farm ? new FarmStateDto
+                    {
+                        Level = farm.Level,
+                        UpgradeEndsAt = farm.UpgradeEndsAt,
+                        Revision = farm.Revision,
+                        Slots = farm.Slots,
+                        Capacity = farm.Capacity
+                    } : null;
 
                     return new HideoutBuildingDto
                     {
@@ -214,12 +245,20 @@ public class AccessHideoutCommandHandler(IApplicationDbContext context, ICurrent
                         Name = definition.Name,
                         Requirement = definition.Requirement,
                         BuildTime = definition.BuildTime,
-                        BuildStartedAt = state?.BuildStartedAt,
-                        BuildEndsAt = state?.BuildEndsAt,
-                        Farm = farm,
-                        UpgradeRequirement = definition.Id == HideoutBuildingEnum.Farm
-                            ? FarmState.UpgradeRequirement(farm?.Level ?? 1) : new([], 0),
-                        UpgradeTime = definition.Id == HideoutBuildingEnum.Farm ? FarmState.UpgradeTime(farm?.Level ?? 1) : 0
+                        BuildStartedAt = building?.BuildStartedAt,
+                        BuildEndsAt = building?.BuildEndsAt,
+                        Farm = isFarm ? resource : null,
+                        Resource = isFarm ? null : resource,
+                        Stash = state is StashState stash ? new StashStateDto
+                        {
+                            Level = stash.Level,
+                            UpgradeEndsAt = stash.UpgradeEndsAt,
+                            Revision = stash.Revision,
+                            Capacity = stash.Capacity
+                        } : null,
+                        HarvestItem = definition.Id.HarvestItem(),
+                        UpgradeRequirement = UpgradeableHideoutState.UpgradeRequirement(definition.Id, level),
+                        UpgradeTime = UpgradeableHideoutState.UpgradeTime(definition.Id, level)
                     };
                 })
                 .ToArray(),
@@ -237,10 +276,14 @@ public class AccessHideoutCommandHandler(IApplicationDbContext context, ICurrent
         };
     }
 
-    private object? DeserializeState(CharacterHideout building) => building.HideoutBuildingTypeId switch
+    private UpgradeableHideoutState? DeserializeState(CharacterHideout building) => building.HideoutBuildingTypeId switch
     {
-        HideoutBuildingEnum.Farm => stateSerializer.Deserialize<FarmState>(building.Data),
+        HideoutBuildingEnum.Stash => stateSerializer.Deserialize<StashState>(building.Data),
+        _ when building.HideoutBuildingTypeId.HarvestProfession() != ExperienceTypeEnum.None
+            => stateSerializer.Deserialize<FarmState>(building.Data),
         _ => null
     };
 
+    private static bool AdvanceState(CharacterHideout building, UpgradeableHideoutState state, DateTimeOffset now) =>
+        state is FarmState resource ? resource.Advance(building.HideoutBuildingTypeId, now) : state.CompleteUpgrade(now);
 }

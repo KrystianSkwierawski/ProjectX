@@ -1,4 +1,4 @@
-﻿using ProjectX.Domain.Characters;
+using ProjectX.Domain.Characters;
 using ProjectX.Domain.Common;
 using ProjectX.Domain.Enums;
 
@@ -36,6 +36,14 @@ public class Character : BaseAuditableEntity
 
     public InventoryItemEnum AmmoType { get; set; }
 
+    public InventoryItemEnum FishingToolType { get; set; } = InventoryItemEnum.FishingToolTemplate;
+
+    public InventoryItemEnum HerbalismToolType { get; set; } = InventoryItemEnum.HerbalismToolTemplate;
+
+    public InventoryItemEnum LumberjackToolType { get; set; } = InventoryItemEnum.LumberjackToolTemplate;
+
+    public InventoryItemEnum MiningToolType { get; set; } = InventoryItemEnum.MiningToolTemplate;
+
     public int AmmoCount { get; set; }
 
     public StatusEnum Status { get; set; }
@@ -69,6 +77,10 @@ public class Character : BaseAuditableEntity
         BootsType = update.BootsType ?? BootsType;
         WeaponType = update.WeaponType ?? WeaponType;
         AmmoType = update.AmmoType ?? AmmoType;
+        FishingToolType = update.FishingToolType ?? FishingToolType;
+        HerbalismToolType = update.HerbalismToolType ?? HerbalismToolType;
+        LumberjackToolType = update.LumberjackToolType ?? LumberjackToolType;
+        MiningToolType = update.MiningToolType ?? MiningToolType;
         AmmoCount = update.AmmoCount ?? AmmoCount;
     }
 }

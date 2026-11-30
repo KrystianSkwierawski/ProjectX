@@ -68,6 +68,13 @@ namespace Assets.Scripts.Areas.Inventory.UI
             for (var i = 0; i < _slots.Count; i++)
             {
                 var slot = _slots[i];
+                slot.SetActive(i < dto.Count);
+
+                if (i >= dto.Count)
+                {
+                    continue;
+                }
+
                 var item = Item(i);
                 var empty = item == null || item.Type == InventoryItemEnum.None || item.Count <= 0;
                 var image = slot.transform.Find("Background").GetComponent<RawImage>();

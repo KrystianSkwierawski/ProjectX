@@ -14,7 +14,7 @@ These systems are implemented in the repository; their presence does not imply p
 | --- | --- |
 | Character and combat | Third-person movement, sword/bow/wand combat, character stats and experience, animated duck actions, hit feedback and a solo/party damage meter. |
 | Equipment and inventory | Armor, weapons and compatible ammunition; item comparisons and Gear Score previews; potions and temporary buffs; drag/drop, splitting, merging and swapping stacks. |
-| Items and storage | Enemy loot, merchant buy/sell, account-wide stash and saved action-bar bindings. |
+| Items and storage | Enemy loot, merchant buy/sell, per-character hideout stash and saved action-bar bindings. |
 | Quests | Kill and collection objectives, a quest journal, progress tracking, rewards, abandonment and reacceptance. Collection progress follows the items actually held. |
 | Professions | Fishing, mining, woodcutting and herbalism; cooking, blacksmithing and alchemy recipes. |
 | Hideout | Constructible buildings and a farm with seed slots, crop growth, harvesting and timed upgrades, including persisted offline progress. |
@@ -121,7 +121,9 @@ Set-Location ..
 
 The signing key stays in local .NET User Secrets. Do not put it in tracked configuration.
 
-**Development data is disposable.** [appsettings.Development.json](API/src/API/appsettings.Development.json) enables the in-memory database. Development startup intentionally deletes, recreates and seeds the configured database, including when SQL Server is selected. Use a dedicated development database: restarting the API resets progress. Non-Development startup does not initialize the database.
+**Development data is disposable.** [appsettings.Development.json](API/src/API/appsettings.Development.json) enables the in-memory database. Development startup intentionally deletes, recreates and seeds the configured database, including when SQL Server is selected. Use a dedicated development database because restarting the API resets progress.
+
+Outside Development, startup synchronizes the item, crafting recipe, quest and hideout building catalogs. Prepare the database schema before starting the API and grant it permission to read, insert, update and delete catalog rows. `SkipDatabaseInitialization=true` skips both Development database setup and catalog synchronization. OpenAPI generation uses this setting.
 
 To use SQL Server for local development, set `UseInMemoryDatabase` to `false` and configure `ConnectionStrings:DefaultConnection` through User Secrets or environment variables. The same Development reset behavior still applies.
 

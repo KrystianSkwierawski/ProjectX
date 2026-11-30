@@ -1,0 +1,14 @@
+{
+  "text": "Good wood. The repair is now officially more likely to happen.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Good wood."
+    },
+    {
+      "startSample": 25174,
+      "text": "The repair is now officially more likely to happen."
+    }
+  ]
+}

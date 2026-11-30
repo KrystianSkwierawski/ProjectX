@@ -9,14 +9,20 @@
 - Repository-local `dotnet-ef` 10.0.11 is pinned in `API/.config/dotnet-tools.json`.
 
 ## Backend Runtime
+
+- Hideout 2.0 migration `20261113132854_ExpandHideoutFacilities` drops CharacterStashes without legacy data transfer. Development resets its database; current enum catalogs belong to initialization rather than migration SQL. New stashes start unbuilt and unlock 24/48/72 slots. Migration is not applied by this task.
 - Migration `20260921161117_AddAccountStash` adds the account-keyed CharacterStashes table, 64-slot capacity default, inventory JSON, revision concurrency token and auditable timestamp.
 - Default persistence is local SQL Server database `ProjectX`; Development may use the in-memory provider.
-- Development startup intentionally deletes/recreates/seeds the database. Non-Development startup never initializes it; NSwag sets `SkipDatabaseInitialization=true`.
+- Development startup intentionally deletes/recreates/seeds the database. Non-Development startup synchronizes enum catalogs against the existing database without resetting it, creating test accounts or applying schema migrations. `SkipDatabaseInitialization=true` skips both flows; NSwag sets this flag.
+- Initialization synchronizes InventoryItems, HideoutBuildingTypes, Quests and CraftingRecipes from enum definitions: adds missing rows, updates existing definitions and removes retired rows. Referenced retired quests/buildings reject synchronization rather than deleting player progress. Development characters start with four basic profession tools equipped and recipe-derived materials for every hideout construction and upgrade (11/20 inventory slots).
+- SQL Server catalog synchronization acquires a transaction-scoped exclusive application lock before reading catalog rows. A replica waits up to 15 seconds for the lock, then fails startup if it cannot acquire it.
+- Production startup synchronization validation (2026-11-17): Release solution build and all 908 tests passed. Host startup tests cover retained player inventory, catalog correction and the skip flag in Production/Development using EF InMemory. Relational synchronization wraps reads, reference checks and writes in a serializable transaction; live SQL Server locking/startup has not been tested.
 - Local HTTPS endpoint is `https://localhost:5001`; Swagger/root `/api` redirect are Development-only.
 - JWT signing material is supplied through .NET User Secrets or external configuration and is never tracked.
 - Current migrations are `20260811172103_Init`, `20260824173652_AddCharacterFriendships`, `20260904191036_AddCharacterInventoryTradeReceipts`, `20260912100007_AddCharacterSettings`, and the model snapshot.
 
 ## Unity Client And Server
+- Camera scroll clamps the follow distance to 20 in the controller and both player prefabs. Physical scrolling remains unverified.
 - Dungeon scenes are included in global/client/dedicated build lists. `Prefabs/Locations/Resources/DungeonEnvironmentPrefab.prefab` is shared by the client scene and server runtime instances, with checked-in `DungeonNavMesh.asset`. Re-bake authored geometry via `ProjectX > Bake Dungeon Navigation`. EnvironmentScene now includes NPC/crafting and server spawners; TestScene/ServerScene were removed from assets/startup/build profiles. Batch Unity runs need the normal user context outside the sandbox for licensing; an isolated project successfully baked and validated dungeon navigation. Migration `20260914162935_AddCharacterTransformScene` adds the resumable scene to character transform history, with `EnvironmentScene` as the existing-row default.
 - Unity `6000.1.15f1` under `Client/`; generated solutions include `ProjectXClient.sln` and `Client.sln`.
 - Key packages: Netcode for GameObjects 2.4.4, Unity Transport 2.5.3, Multiplayer Services 1.2.0, Multiplayer Play Mode 1.6.2, Dedicated Server 1.6.2, Input System, URP, TextMesh Pro/UGUI, Cinemachine, AI Navigation, UniTask, NuGetForUnity, and ParrelSync.

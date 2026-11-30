@@ -1,4 +1,4 @@
-﻿using ProjectX.Domain.Enums;
+using ProjectX.Domain.Enums;
 
 namespace ProjectX.Application.Characters.Queries.GetCharacter;
 
@@ -33,6 +33,14 @@ public class CharacterDto
     public InventoryItemEnum WeaponType { get; set; }
 
     public InventoryItemEnum AmmoType { get; set; }
+
+    public InventoryItemEnum FishingToolType { get; set; } = InventoryItemEnum.FishingToolTemplate;
+
+    public InventoryItemEnum HerbalismToolType { get; set; } = InventoryItemEnum.HerbalismToolTemplate;
+
+    public InventoryItemEnum LumberjackToolType { get; set; } = InventoryItemEnum.LumberjackToolTemplate;
+
+    public InventoryItemEnum MiningToolType { get; set; } = InventoryItemEnum.MiningToolTemplate;
 
     public int AmmoCount { get; set; }
 

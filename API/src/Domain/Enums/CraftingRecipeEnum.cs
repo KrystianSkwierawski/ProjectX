@@ -25,7 +25,11 @@ public enum CraftingRecipeEnum : short
     AmmoOil2,
     AmmoOil3,
     StrengthPotion,
-    SpeedPotion
+    SpeedPotion,
+    FishingPotion,
+    HerbalismPotion,
+    LumberjackPotion,
+    MiningPotion,
 }
 
 public static class CraftingRecipeEnumExtensions
@@ -57,6 +61,10 @@ public static class CraftingRecipeEnumExtensions
             CraftingRecipeEnum.AmmoOil3 => Create(CraftingRecipeTypeEnum.Alchemy, 3, InventoryItemEnum.AmmoOil3, (InventoryItemEnum.Chamomile, 3)),
             CraftingRecipeEnum.StrengthPotion => Create(CraftingRecipeTypeEnum.Alchemy, 1, InventoryItemEnum.StrengthPotion, (InventoryItemEnum.Chamomile, 2)),
             CraftingRecipeEnum.SpeedPotion => Create(CraftingRecipeTypeEnum.Alchemy, 1, InventoryItemEnum.SpeedPotion, (InventoryItemEnum.Chamomile, 2)),
+            CraftingRecipeEnum.FishingPotion => Create(CraftingRecipeTypeEnum.Alchemy, 1, InventoryItemEnum.FishingPotion, (InventoryItemEnum.Chamomile, 2)),
+            CraftingRecipeEnum.HerbalismPotion => Create(CraftingRecipeTypeEnum.Alchemy, 1, InventoryItemEnum.HerbalismPotion, (InventoryItemEnum.Chamomile, 2)),
+            CraftingRecipeEnum.LumberjackPotion => Create(CraftingRecipeTypeEnum.Alchemy, 1, InventoryItemEnum.LumberjackPotion, (InventoryItemEnum.Chamomile, 2)),
+            CraftingRecipeEnum.MiningPotion => Create(CraftingRecipeTypeEnum.Alchemy, 1, InventoryItemEnum.MiningPotion, (InventoryItemEnum.Chamomile, 2)),
             _ => throw new ArgumentOutOfRangeException(nameof(value), value, "Unknown crafting recipe.")
         };
     }

@@ -61,6 +61,10 @@ namespace Assets.Scripts.Areas.Character.UI
     public sealed class GearUI
     {
         public static GearUI Instance => throw new InvalidOperationException("Server accessed gear UI");
+        public GearSlot FishingTool { get; }
+        public GearSlot HerbalismTool { get; }
+        public GearSlot LumberjackTool { get; }
+        public GearSlot MiningTool { get; }
         public GearSlot Helmet { get; }
         public GearSlot Chest { get; }
         public GearSlot Boots { get; }

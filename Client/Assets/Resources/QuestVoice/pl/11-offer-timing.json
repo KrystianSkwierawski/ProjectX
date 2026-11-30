@@ -1,0 +1,22 @@
+{
+  "text": "Dziś mam ochotę na dwie porcje sushi. Bez specjalnej okazji. Sam obiad jest wystarczającą okazją, a odmiana dobrze mi zrobi. Przynieś dwie porcje, zanim znowu skończy się na tym co zawsze.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Dziś mam ochotę na dwie porcje sushi."
+    },
+    {
+      "startSample": 68182,
+      "text": "Bez specjalnej okazji."
+    },
+    {
+      "startSample": 116908,
+      "text": "Sam obiad jest wystarczającą okazją, a odmiana dobrze mi zrobi."
+    },
+    {
+      "startSample": 231170,
+      "text": "Przynieś dwie porcje, zanim znowu skończy się na tym co zawsze."
+    }
+  ]
+}

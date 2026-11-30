@@ -1,0 +1,14 @@
+{
+  "text": "That will do. Time to find out whether the practice has been helping.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "That will do."
+    },
+    {
+      "startSample": 27734,
+      "text": "Time to find out whether the practice has been helping."
+    }
+  ]
+}

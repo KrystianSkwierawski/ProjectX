@@ -18,6 +18,8 @@ namespace Assets.Scripts.Areas.Shared.UI
 {
     public sealed class ActionBarsUI : MonoSingleton<ActionBarsUI>
     {
+        internal const float CastBarGap = 8f;
+
         private static readonly Key[] ShortcutKeys =
         {
             Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5,
@@ -26,6 +28,8 @@ namespace Assets.Scripts.Areas.Shared.UI
 
         private readonly Slot[] _slots = new Slot[CharacterSettingsManager.SlotCount];
         private RectTransform _bar;
+        private RectTransform _castBar;
+        private RectTransform _castBarBorder;
         private GridLayoutGroup _layout;
         private Vector2 _lastCanvasSize;
         private InventoryItemEnum[] _bindings;
@@ -37,6 +41,18 @@ namespace Assets.Scripts.Areas.Shared.UI
         {
             _bar = (RectTransform)transform.Find("ActionBars");
             _layout = _bar.GetComponent<GridLayoutGroup>();
+
+            foreach (var root in gameObject.scene.GetRootGameObjects())
+            {
+                if (root.name == "ProgressBarCanvas")
+                {
+                    _castBar = root.transform.Find("ProgressBar") as RectTransform;
+                    _castBarBorder = root.transform.Find("ProgressBarBorder") as RectTransform;
+                    break;
+                }
+            }
+
+            RefreshLayout();
             _bindings = CharacterSettingsManager.Instance.Dto?.ActionBars?.ToArray()
                 ?? new InventoryItemEnum[CharacterSettingsManager.SlotCount];
 
@@ -100,21 +116,7 @@ namespace Assets.Scripts.Areas.Shared.UI
                 return;
             }
 
-            var canvasSize = ((RectTransform)transform).rect.size;
-
-            if (canvasSize != _lastCanvasSize)
-            {
-                _lastCanvasSize = canvasSize;
-                var columns = canvasSize.x >= 740f ? 10 : 5;
-                var spacing = _layout.spacing;
-                var cellSize = Mathf.Min(50f, (canvasSize.x - 32f - (columns - 1) * spacing.x) / columns);
-                _layout.constraintCount = columns;
-                _layout.cellSize = new Vector2(cellSize, cellSize);
-                _bar.sizeDelta = new Vector2(columns * (cellSize + spacing.x) - spacing.x,
-                    (10 / columns) * (cellSize + spacing.y) - spacing.y);
-                // Leave a separate bottom row for QuickAccess on narrow screens.
-                _bar.anchoredPosition = new Vector2(0f, canvasSize.x < 1200f ? 84f : 16f);
-            }
+            RefreshLayout();
 
             if (InventoryUI.Instance.IsDragging)
             {
@@ -139,6 +141,37 @@ namespace Assets.Scripts.Areas.Shared.UI
                     InventoryUI.Instance.UseActionBarItem(GetBinding(i));
                     break;
                 }
+            }
+        }
+
+        private void RefreshLayout()
+        {
+            var canvasSize = ((RectTransform)transform).rect.size;
+
+            if (canvasSize == _lastCanvasSize)
+            {
+                return;
+            }
+
+            _lastCanvasSize = canvasSize;
+
+            var columns = canvasSize.x >= 740f ? 10 : 5;
+            var spacing = _layout.spacing;
+            var cellSize = Mathf.Min(50f, (canvasSize.x - 32f - (columns - 1) * spacing.x) / columns);
+
+            _layout.constraintCount = columns;
+            _layout.cellSize = new Vector2(cellSize, cellSize);
+            _bar.sizeDelta = new Vector2(columns * (cellSize + spacing.x) - spacing.x,
+                (10 / columns) * (cellSize + spacing.y) - spacing.y);
+            // Leave a separate bottom row for QuickAccess on narrow screens.
+            _bar.anchoredPosition = new Vector2(0f, canvasSize.x < 1200f ? 84f : 16f);
+
+            if (_castBar != null && _castBarBorder != null)
+            {
+                var position = new Vector2(0f, _bar.anchoredPosition.y + _bar.rect.height + CastBarGap);
+
+                _castBar.anchoredPosition = position;
+                _castBarBorder.anchoredPosition = position;
             }
         }
 

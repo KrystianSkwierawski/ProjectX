@@ -1,0 +1,14 @@
+{
+  "text": "Właśnie o to chodziło. Trochę odmiany warto wpisać do planu dnia.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Właśnie o to chodziło."
+    },
+    {
+      "startSample": 45654,
+      "text": "Trochę odmiany warto wpisać do planu dnia."
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "text": "Wreszcie zapas. Już wiem, na co go zużyję. To chyba wyjaśnia problem.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Wreszcie zapas."
+    },
+    {
+      "startSample": 37974,
+      "text": "Już wiem, na co go zużyję."
+    },
+    {
+      "startSample": 97196,
+      "text": "To chyba wyjaśnia problem."
+    }
+  ]
+}

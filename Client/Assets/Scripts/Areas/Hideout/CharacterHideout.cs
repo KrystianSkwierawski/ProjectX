@@ -7,6 +7,8 @@ using Assets.Scripts.Areas.Character.Enums;
 using Assets.Scripts.Areas.Inventory.Mono;
 using Assets.Scripts.Areas.Inventory.Enums;
 using Assets.Scripts.Areas.Inventory.Models;
+using Assets.Scripts.Areas.Professions.Enums;
+using Assets.Scripts.Areas.Professions.Mono;
 using Assets.Scripts.Areas.Professions.UI;
 using Assets.Scripts.Areas.Quest.Mono;
 using Assets.Scripts.Areas.Shared.Extensions;
@@ -32,13 +34,14 @@ namespace Assets.Scripts.Areas.Hideout
 
         public static CharacterHideout Local { get; private set; }
 
-        public bool IsBusy => _busy;
-
         public HideoutBuilding SelectedBuilding => _clientBuilding;
 
         public override void OnNetworkSpawn()
         {
+            _lifetime?.Dispose();
             _lifetime = new CancellationTokenSource();
+            _busy = false;
+            _nextRequest = 0f;
 
             if (IsOwner)
             {
@@ -80,21 +83,39 @@ namespace Assets.Scripts.Areas.Hideout
             foreach (var building in room.GetComponentsInChildren<HideoutBuilding>(true))
             {
                 building.Bind(this, instanceId);
-                building.Apply(result.Buildings.Where(x => x.Id == building.BuildingId).Single(), result.CurrentTime, true);
+
+                var definition = result.Buildings
+                    .Where(x => x.Id == building.BuildingId)
+                    .Single();
+
+                building.Apply(definition, result.CurrentTime, true);
             }
 
             Debug.Log($"Hideout restored. CharacterId: {result.CharacterInventory.CharacterId}, Buildings: {result.Buildings.Length}.");
         }
 
-        public void RestoreRoom(string json, double elapsedSeconds)
+        public void RestoreRoom(string json, int instanceId, double elapsedSeconds)
         {
             var result = JsonSerializer.Deserialize<HideoutDto>(json);
+            RestoreClientRoom(result, instanceId, elapsedSeconds);
+        }
+
+        private void RestoreClientRoom(HideoutDto result, int instanceId, double elapsedSeconds)
+        {
             var scene = SceneManager.GetSceneByName(nameof(LocationEnum.HideoutScene));
-            _clientBuildings = scene.GetRootGameObjects().SelectMany(x => x.GetComponentsInChildren<HideoutBuilding>(true)).ToArray();
+            _clientBuildings = scene.GetRootGameObjects()
+                .SelectMany(x => x.GetComponentsInChildren<HideoutBuilding>(true))
+                .ToArray();
 
             foreach (var building in _clientBuildings)
             {
-                building.Apply(result.Buildings.Where(x => x.Id == building.BuildingId).Single(), result.CurrentTime.AddSeconds(elapsedSeconds), false);
+                building.Bind(this, instanceId);
+
+                var definition = result.Buildings
+                    .Where(x => x.Id == building.BuildingId)
+                    .Single();
+
+                building.Apply(definition, result.CurrentTime.AddSeconds(elapsedSeconds), false);
             }
 
             Debug.Log($"Hideout client projection updated. Buildings: {_clientBuildings.Length}.");
@@ -111,9 +132,16 @@ namespace Assets.Scripts.Areas.Hideout
             var available = _clientBuilding != null && _clientBuilding.CanManage
                 && _clientBuilding.IsInRange(transform) && !travel.IsTransitioning;
 
-            if (CraftingUI.Instance.BuildHideout != null && (!available || Keyboard.current?.escapeKey.wasPressedThisFrame == true))
+            var craftingUi = CraftingUI.Instance;
+
+            if (craftingUi == null || craftingUi.Crafting == null)
             {
-                CraftingUI.Instance.Hide();
+                return;
+            }
+
+            if (craftingUi.BuildHideout != null && (!available || Keyboard.current?.escapeKey.wasPressedThisFrame == true))
+            {
+                craftingUi.Hide();
             }
 
             var mouse = Mouse.current;
@@ -124,11 +152,18 @@ namespace Assets.Scripts.Areas.Hideout
                 && !(EventSystem.current?.IsPointerOverGameObject() ?? false)
                 && Physics.Raycast(Camera.main.ScreenPointToRay(mouse.position.ReadValue()), out var hit))
             {
-                hoveredBuilding = hit.collider.GetComponentInParent<HideoutBuilding>();
+                var stashStation = hit.collider.GetComponentInParent<StashStation>();
+
+                if (stashStation == null || !stashStation.IsAvailable)
+                {
+                    hoveredBuilding = hit.collider.GetComponentInParent<HideoutBuilding>();
+                }
             }
 
             var hover = hoveredBuilding != null && _clientBuildings.Contains(hoveredBuilding)
-                && hoveredBuilding.CanManage && hoveredBuilding.IsInRange(transform);
+                && hoveredBuilding.CanManage && hoveredBuilding.IsInRange(transform)
+                && (!hoveredBuilding.IsComplete || hoveredBuilding.RecipeType == CraftingRecipeTypeEnum.None
+                    || Vector3.Distance(hoveredBuilding.transform.position, transform.position) <= Crafting.StationDistance);
 
             if (!hover)
             {
@@ -142,8 +177,15 @@ namespace Assets.Scripts.Areas.Hideout
             if (mouse.rightButton.wasPressedThisFrame)
             {
                 _clientBuilding = hoveredBuilding;
-                var buildingId = hoveredBuilding.BuildingId;
-                GetComponent<Assets.Scripts.Areas.Professions.Mono.Crafting>().CancelForTravel();
+                var crafting = GetComponent<Crafting>();
+                crafting.CancelForTravel();
+
+                if (hoveredBuilding.IsComplete && hoveredBuilding.RecipeType != CraftingRecipeTypeEnum.None)
+                {
+                    crafting.OpenHideoutStation(hoveredBuilding);
+
+                    return;
+                }
 
                 ShowPanel();
                 Request(HideoutOperationEnum.Read);
@@ -152,19 +194,23 @@ namespace Assets.Scripts.Areas.Hideout
 
         private void ShowPanel()
         {
-            CraftingUI.Instance.ShowHideout(_clientBuilding.Definition, () =>
-                Request(_clientBuilding.CanBuild ? HideoutOperationEnum.Build : HideoutOperationEnum.Upgrade));
+            var building = _clientBuilding;
+
+            CraftingUI.Instance.ShowHideout(building.Definition, () =>
+                Request(building.CanBuild ? HideoutOperationEnum.Build : HideoutOperationEnum.Upgrade));
         }
 
         public void Request(HideoutOperationEnum operation, int slot = -1, int inventorySlot = -1, InventoryItemDto item = null)
         {
-            if (_clientBuilding == null || _busy)
+            if (_clientBuilding == null || !IsSpawned
+                || !GetComponent<DungeonTravel>().IsViewingHideout(_clientBuilding.InstanceId))
             {
                 return;
             }
 
             AccessServerRpc(_clientBuilding.BuildingId, operation, slot, inventorySlot,
-                item?.Type ?? InventoryItemEnum.None, item?.Count ?? 0, _clientBuilding.Definition.Farm?.Revision ?? 0);
+                item?.Type ?? InventoryItemEnum.None, item?.Count ?? 0,
+                _clientBuilding.ResourceState?.Revision ?? _clientBuilding.Definition.Stash?.Revision ?? 0);
         }
 
         public void Refresh(HideoutBuilding building)
@@ -183,17 +229,19 @@ namespace Assets.Scripts.Areas.Hideout
         {
             var travel = GetComponent<DungeonTravel>();
             var building = travel.CurrentRoom?.GetComponentsInChildren<HideoutBuilding>(true)
-                .Where(x => x.FindCrop(crop) >= 0).SingleOrDefault();
+                .Where(x => x.FindCrop(crop) >= 0)
+                .SingleOrDefault();
 
             if (building == null)
             {
                 return false;
             }
 
-            if (Vector3.Distance(transform.position, crop.transform.position) <= 2f)
+            if (building.IsComplete && building.ResourceState != null
+                && Vector3.Distance(transform.position, crop.transform.position) <= 2f)
             {
                 Access(building.BuildingId, HideoutOperationEnum.Harvest, building.FindCrop(crop), -1,
-                    InventoryItemEnum.None, 0, building.Definition.Farm.Revision);
+                    InventoryItemEnum.None, 0, building.ResourceState.Revision);
             }
 
             return true;
@@ -217,25 +265,31 @@ namespace Assets.Scripts.Areas.Hideout
         {
             var travel = GetComponent<DungeonTravel>();
             var building = travel.CurrentRoom?.GetComponentsInChildren<HideoutBuilding>(true)
-                .Where(x => x.BuildingId == buildingId).SingleOrDefault();
-            var allowed = !_busy && Time.unscaledTime >= _nextRequest && building != null
+                .Where(x => x.BuildingId == buildingId)
+                .SingleOrDefault();
+            var allowed = !_busy && (operation == HideoutOperationEnum.Read || Time.unscaledTime >= _nextRequest) && building != null
                 && travel.CurrentSceneName == nameof(LocationEnum.HideoutScene)
+                && building.InstanceId == travel.CurrentInstanceId
                 && DungeonTravel.CanInteract(OwnerClientId)
                 && UserManager.Instance.TryGetPlayerSessionId(OwnerClientId, out _)
                 && UserManager.Instance.Characters.TryGetValue(OwnerClientId, out var character) && character.Health > 0
                 && !TradeServerState.IsInventoryReserved(OwnerClientId)
-                && building.CanManage && building.IsInRange(transform);
+                && building.CanManage && (operation == HideoutOperationEnum.Harvest || building.IsInRange(transform));
 
             if (!allowed)
             {
                 Debug.LogWarning($"Hideout request rejected. ClientId: {OwnerClientId}, Building: {buildingId}, Busy: {_busy}.");
-                ResultClientRpc(string.Empty, DungeonTravel.GetInstanceId(OwnerClientId), OwnerClientId.ToClientRpcParams());
+                ResultClientRpc(string.Empty, DungeonTravel.GetInstanceId(OwnerClientId), false, OwnerClientId.ToClientRpcParams());
 
                 return;
             }
 
             _busy = true;
-            _nextRequest = Time.unscaledTime + 0.25f;
+            if (operation != HideoutOperationEnum.Read)
+            {
+                _nextRequest = Time.unscaledTime + 0.25f;
+            }
+
             AccessAsync(buildingId, building, DungeonTravel.GetInstanceId(OwnerClientId),
                 UserManager.Instance.GetPlayerSessionId(OwnerClientId), _lifetime.Token,
                 operation, slot, inventorySlot, item, count, revision).Forget();
@@ -249,6 +303,7 @@ namespace Assets.Scripts.Areas.Hideout
             var operationToken = TradeCommitCoordinator.GetServerLifetimeCancellationToken();
             var quests = GetComponent<CharacterQuests>();
             var respawnInterval = building.Interval(slot, item);
+            var room = building.GetComponentInParent<LocationEnvironment>();
 
             try
             {
@@ -276,17 +331,40 @@ namespace Assets.Scripts.Areas.Hideout
                 Debug.Log($"Hideout request completed. ClientId: {OwnerClientId}, Building: {buildingId}, Outcome: {result.Outcome}.");
 
                 // The accepted write belongs to the server, even if its owner has left this room.
-                if (!operationToken.IsCancellationRequested && building != null)
+                if (!operationToken.IsCancellationRequested && room != null)
                 {
-                    building.Apply(result.Buildings.Where(x => x.Id == buildingId).Single(), result.CurrentTime, true);
+                    foreach (var roomBuilding in room.GetComponentsInChildren<HideoutBuilding>(true))
+                    {
+                        var definition = result.Buildings
+                            .Where(x => x.Id == roomBuilding.BuildingId)
+                            .Single();
+
+                        roomBuilding.Apply(definition, result.CurrentTime, true);
+                    }
                 }
 
                 if (Alive(lifetime))
                 {
-                    GetComponent<Assets.Scripts.Areas.Character.Mono.Player>()
-                        .ApplyPersistedExperienceLevel(ExperienceTypeEnum.Herbalism, result.HerbalismLevel);
+                    if (operation == HideoutOperationEnum.Harvest && result.Outcome == "Applied")
+                    {
+                        var player = GetComponent<Assets.Scripts.Areas.Character.Mono.Player>();
 
-                    ResultClientRpc(JsonSerializer.Serialize(result), instanceId, OwnerClientId.ToClientRpcParams());
+                        switch (buildingId)
+                        {
+                            case HideoutBuildingEnum.Farm:
+                                player.ApplyPersistedExperienceLevel(ExperienceTypeEnum.Herbalism, result.HerbalismLevel);
+                                break;
+                            case HideoutBuildingEnum.Forestry:
+                                player.ApplyPersistedExperienceLevel(ExperienceTypeEnum.Lumberjack, result.LumberjackLevel);
+                                break;
+                            default:
+                                player.ApplyPersistedExperienceLevel(ExperienceTypeEnum.Mining, result.MiningLevel);
+                                break;
+                        }
+                    }
+
+                    ResultClientRpc(JsonSerializer.Serialize(result), instanceId,
+                        operation != HideoutOperationEnum.Read, OwnerClientId.ToClientRpcParams());
                 }
             }
             catch (Exception exception)
@@ -295,7 +373,7 @@ namespace Assets.Scripts.Areas.Hideout
 
                 if (Alive(lifetime))
                 {
-                    ResultClientRpc(string.Empty, instanceId, OwnerClientId.ToClientRpcParams());
+                    ResultClientRpc(string.Empty, instanceId, operation != HideoutOperationEnum.Read, OwnerClientId.ToClientRpcParams());
                 }
             }
             finally
@@ -308,13 +386,21 @@ namespace Assets.Scripts.Areas.Hideout
         }
 
         [ClientRpc]
-        private void ResultClientRpc(string json, int instanceId, ClientRpcParams rpcParams = default)
+        private void ResultClientRpc(string json, int instanceId, bool inventoryMayHaveChanged,
+            ClientRpcParams rpcParams = default)
         {
             if (string.IsNullOrEmpty(json))
             {
-                GetComponent<CharacterInventory>().ReloadAuthoritativeInventory();
-                GetComponent<CharacterStash>().RefreshQuestsAsync().Forget();
-                LogUI.Instance.ShowAsync(TranslateManager.Instance.GetByKey("HideoutUnavailable"), color: ColorUI.Red).Forget();
+                if (inventoryMayHaveChanged)
+                {
+                    GetComponent<CharacterInventory>().ReloadAuthoritativeInventory();
+                    GetComponent<CharacterStash>().RefreshQuestsAsync().Forget();
+                }
+
+                if (GetComponent<DungeonTravel>().IsViewingHideout(instanceId))
+                {
+                    LogUI.Instance.ShowAsync(TranslateManager.Instance.GetByKey("HideoutUnavailable"), color: ColorUI.Red).Forget();
+                }
 
                 return;
             }
@@ -325,17 +411,14 @@ namespace Assets.Scripts.Areas.Hideout
 
             if (travel.IsViewingHideout(instanceId))
             {
-                RestoreRoom(json, 0);
-
-                if (CraftingUI.Instance.BuildHideout != null && _clientBuilding != null)
-                {
-                    ShowPanel();
-                }
+                RestoreClientRoom(result, instanceId, 0);
             }
 
-            GetComponent<CharacterInventory>().ApplyAuthoritativeInventory(result.CharacterInventory);
-            GetComponent<CharacterInventory>().ReloadAuthoritativeInventory();
-            GetComponent<CharacterStash>().RefreshQuestsAsync().Forget();
+            if (inventoryMayHaveChanged)
+            {
+                GetComponent<CharacterInventory>().ReloadAuthoritativeInventory();
+                GetComponent<CharacterStash>().RefreshQuestsAsync().Forget();
+            }
 
             if (result.Outcome != "Applied" && result.Outcome != "AlreadyBuilt")
             {

@@ -1,0 +1,22 @@
+{
+  "text": "Brakuje mi już tylko dwóch czarnych sztab. Wiem, jakiś czas temu padło prawie gotowe. Chodziło o planowanie. Przynieś sztaby, a właściwa praca wreszcie zacznie je doganiać.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Brakuje mi już tylko dwóch czarnych sztab."
+    },
+    {
+      "startSample": 69206,
+      "text": "Wiem, jakiś czas temu padło prawie gotowe."
+    },
+    {
+      "startSample": 146348,
+      "text": "Chodziło o planowanie."
+    },
+    {
+      "startSample": 190978,
+      "text": "Przynieś sztaby, a właściwa praca wreszcie zacznie je doganiać."
+    }
+  ]
+}

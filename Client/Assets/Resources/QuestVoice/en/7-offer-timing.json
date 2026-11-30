@@ -1,0 +1,18 @@
+{
+  "text": "Two pieces of black ore would finish my materials list. The list looked much shorter before I had to carry any of it. Bring those last two pieces and I can stop calling the collection almost ready.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Two pieces of black ore would finish my materials list."
+    },
+    {
+      "startSample": 77910,
+      "text": "The list looked much shorter before I had to carry any of it."
+    },
+    {
+      "startSample": 149164,
+      "text": "Bring those last two pieces and I can stop calling the collection almost ready."
+    }
+  ]
+}

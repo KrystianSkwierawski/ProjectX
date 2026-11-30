@@ -15,6 +15,7 @@
     <Compile Include="../../Assets/Scripts/Areas/Inventory/Shared/AbstractGearUsableItem.cs" Link="Source/AbstractGearUsableItem.cs" />
     <Compile Include="../../Assets/Scripts/Areas/Inventory/Shared/AbstractUsableItem.cs" Link="Source/AbstractUsableItem.cs" />
     <Compile Include="../../Assets/Scripts/Areas/Inventory/Shared/IUsableItem.cs" Link="Source/IUsableItem.cs" />
+    <Compile Include="../../Assets/Scripts/Areas/Inventory/Shared/ToolUsableItem.cs" Link="Source/ToolUsableItem.cs" />
     <Compile Include="../../Assets/Scripts/Areas/Inventory/Shared/HelmetUsableItem.cs" Link="Source/HelmetUsableItem.cs" />
     <Compile Include="../../Assets/Scripts/Areas/Inventory/Shared/ChestUsableItem.cs" Link="Source/ChestUsableItem.cs" />
     <Compile Include="../../Assets/Scripts/Areas/Inventory/Shared/BootsUsableItem.cs" Link="Source/BootsUsableItem.cs" />

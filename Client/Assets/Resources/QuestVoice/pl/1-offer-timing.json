@@ -1,0 +1,22 @@
+{
+  "text": "Plan był prosty: spokojny dzień. Fasolki miały inny. Pokonaj dwie z nich, żebym nie musiał co chwilę oglądać się za siebie przy pracy. Przerwy wolę spędzać na siedząco.",
+  "sampleRate": 22050,
+  "pages": [
+    {
+      "startSample": 0,
+      "text": "Plan był prosty: spokojny dzień."
+    },
+    {
+      "startSample": 62294,
+      "text": "Fasolki miały inny."
+    },
+    {
+      "startSample": 107692,
+      "text": "Pokonaj dwie z nich, żebym nie musiał co chwilę oglądać się za siebie przy pracy."
+    },
+    {
+      "startSample": 215042,
+      "text": "Przerwy wolę spędzać na siedząco."
+    }
+  ]
+}
