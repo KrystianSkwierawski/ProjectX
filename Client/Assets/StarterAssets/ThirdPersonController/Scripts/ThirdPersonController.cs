@@ -228,6 +228,13 @@ namespace StarterAssets
 #endif
         }
 
+        public override void OnNetworkDespawn()
+        {
+            Input?.StopAutoRun();
+
+            base.OnNetworkDespawn();
+        }
+
         public void ResetAfterTeleport(Vector3 positionDelta)
         {
             _speed = 0f;
@@ -239,6 +246,7 @@ namespace StarterAssets
             _jumpTimeoutDelta = JumpTimeout;
             _fallTimeoutDelta = FallTimeout;
 
+            Input.StopAutoRun();
             Input.MoveInput(Vector2.zero);
             Input.LookInput(Vector2.zero);
             Input.JumpInput(false);
@@ -262,6 +270,17 @@ namespace StarterAssets
             }
 
             var allowInput = !InputFocusUI.IsAnyInputFocused;
+
+#if ENABLE_INPUT_SYSTEM
+            var keyboard = Keyboard.current;
+
+            if (IsSpawned && IsClient && allowInput && Application.isFocused && keyboard != null
+                && keyboard.equalsKey.wasPressedThisFrame && !keyboard.shiftKey.isPressed
+                && !keyboard.ctrlKey.isPressed && !keyboard.altKey.isPressed)
+            {
+                Input.ToggleAutoRun();
+            }
+#endif
 
             HandleCameraOrbit(allowInput);
             HandleCusor();
