@@ -36,6 +36,7 @@ namespace Assets.Scripts.Areas.Inventory.Mono
         private StashStation _clientStation;
 
         public bool IsBusy => _clientBusy;
+        public bool IsOpening => _wantsOpen && StashUI.Instance?.IsOpen != true;
 
         public override void OnNetworkSpawn()
         {
@@ -60,8 +61,7 @@ namespace Assets.Scripts.Areas.Inventory.Mono
 
             var travel = GetComponent<DungeonTravel>();
 
-            if (_wantsOpen && (!CanUseClientStation(_clientStation) || Keyboard.current?.escapeKey.wasPressedThisFrame == true
-                || TradeUI.Instance?.HasSession == true))
+            if (_wantsOpen && (!CanUseClientStation(_clientStation) || TradeUI.Instance?.HasSession == true))
             {
                 Close();
             }
@@ -69,7 +69,7 @@ namespace Assets.Scripts.Areas.Inventory.Mono
             var mouse = Mouse.current;
             StashStation station = null;
 
-            if (!travel.IsTransitioning && mouse != null && Camera.main != null && !InputFocusUI.IsAnyInputFocused
+            if (!travel.IsTransitioning && mouse != null && Camera.main != null && !InputFocusUI.IsGameplayInputBlocked
                 && !(EventSystem.current?.IsPointerOverGameObject() ?? false)
                 && Physics.Raycast(Camera.main.ScreenPointToRay(mouse.position.ReadValue()), out var hit))
             {
@@ -85,7 +85,7 @@ namespace Assets.Scripts.Areas.Inventory.Mono
 
             CursorUI.Instance.ShowPointer();
 
-            if (mouse.rightButton.wasPressedThisFrame && !_clientBusy)
+            if (GameplayShortcuts.WasWorldInteractionPressed() && !_clientBusy)
             {
                 if (TradeUI.Instance?.OpenAfterTrade(() => Open(station)) != true)
                 {

@@ -1,4 +1,3 @@
-using UnityEngine.InputSystem;
 using Assets.Scripts.Areas.Inventory.Mono;
 using Assets.Scripts.Areas.Inventory.Enums;
 using Assets.Scripts.Areas.Inventory.Models;
@@ -69,6 +68,8 @@ namespace Assets.Scripts.Areas.Character.UI
             HerbalismTool = GetGearSlot(nameof(HerbalismTool), toolPanel);
             LumberjackTool = GetGearSlot(nameof(LumberjackTool), toolPanel);
             MiningTool = GetGearSlot(nameof(MiningTool), toolPanel);
+
+            UserManager.Instance.LanguageChanged += RefreshLocalizedContent;
         }
 
         private static void ConfigureAmmoCount(TMP_Text count)
@@ -184,8 +185,7 @@ namespace Assets.Scripts.Areas.Character.UI
                 return;
             }
 
-            slot.PreviewTitleMesh.text = TranslateManager.Instance.GetByKey($"{item.Type}Title");
-            slot.PreviewDescriptionMesh.text = InventoryUI.Instance.PrepareDescription(item);
+            UpdatePreviewText(slot);
 
             if (item.Type.IsAmmo())
             {
@@ -205,6 +205,34 @@ namespace Assets.Scripts.Areas.Character.UI
                     From = UsableItemFromEnum.Gear,
                 });
             });
+        }
+
+        private void RefreshLocalizedContent()
+        {
+            if (!Gear.activeInHierarchy)
+            {
+                return;
+            }
+
+            var slots = new[] { Helmet, Chest, Boots, Weapon, Ammo, FishingTool, HerbalismTool, LumberjackTool, MiningTool };
+
+            foreach (var slot in slots)
+            {
+                if (slot.HasItem)
+                {
+                    UpdatePreviewText(slot);
+                }
+            }
+
+            UpdateRightPanel();
+        }
+
+        private static void UpdatePreviewText(GearSlot slot)
+        {
+            var item = slot.Item;
+
+            slot.PreviewTitleMesh.text = TranslateManager.Instance.GetByKey($"{item.Type}Title");
+            slot.PreviewDescriptionMesh.text = InventoryUI.Instance.PrepareDescription(item);
         }
 
         public void UpdateRightPanel()
@@ -328,14 +356,6 @@ namespace Assets.Scripts.Areas.Character.UI
             return slot;
         }
 
-        private void Update()
-        {
-            if (Gear != null && Gear.activeSelf && Keyboard.current?.escapeKey.wasPressedThisFrame == true)
-            {
-                Hide();
-            }
-        }
-
         public void Hide()
         {
             if (Gear.activeSelf)
@@ -356,6 +376,13 @@ namespace Assets.Scripts.Areas.Character.UI
             }
 
             Show();
+        }
+
+        protected override void OnDestroy()
+        {
+            UserManager.Instance.LanguageChanged -= RefreshLocalizedContent;
+
+            base.OnDestroy();
         }
     }
 

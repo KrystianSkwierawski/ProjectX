@@ -368,7 +368,7 @@ public class Fishing : NetworkBehaviour
 
         CursorUI.Instance.ShowPointer();
 
-        if (mouse.rightButton.wasPressedThisFrame)
+        if (GameplayShortcuts.WasWorldInteractionPressed())
         {
             CheckLootServerRpc();
             StopCasting();
@@ -377,7 +377,7 @@ public class Fishing : NetworkBehaviour
 
     private void CheckInput()
     {
-        if (!InputFocusUI.IsAnyInputFocused && !_isCasting && !_isInterrupted && _input.Move == Vector2.zero && !_input.Jump && Keyboard.current.fKey.wasPressedThisFrame)
+        if (!InputFocusUI.IsGameplayInputBlocked && !_isCasting && !_isInterrupted && _input.Move == Vector2.zero && !_input.Jump && Keyboard.current.fKey.wasPressedThisFrame)
         {
             if (!GatheringTools.Require(Character, ExperienceTypeEnum.Fishing, true))
             {

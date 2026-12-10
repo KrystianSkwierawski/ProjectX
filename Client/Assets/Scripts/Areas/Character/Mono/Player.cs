@@ -23,7 +23,6 @@ using Assets.Scripts.Areas.Shared.UI;
 using Cysharp.Threading.Tasks;
 using Unity.Netcode;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using PartyController = Assets.Scripts.Areas.Party.Mono.Party;
 
 namespace Assets.Scripts.Areas.Character.Mono
@@ -247,18 +246,12 @@ namespace Assets.Scripts.Areas.Character.Mono
                 return;
             }
 
-            // TODOL: close panels
-            //if (Keyboard.current.escapeKey.wasPressedThisFrame)
-            //{
-            //    CharacterUI.Instance.Hide();
-            //}
-
-            if (!InputFocusUI.IsAnyInputFocused && Keyboard.current.cKey.wasPressedThisFrame)
+            if (GameplayShortcuts.WasPressed(CharacterSettingsManager.Instance.Preferences.CharacterKey))
             {
                 CharacterUI.Instance.Toggle();
             }
 
-            if (!InputFocusUI.IsAnyInputFocused && Keyboard.current.tabKey.wasPressedThisFrame)
+            if (GameplayShortcuts.WasPressed(CharacterSettingsManager.Instance.Preferences.GearKey))
             {
                 GearUI.Instance.Toggle();
             }

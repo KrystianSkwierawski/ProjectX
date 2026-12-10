@@ -139,7 +139,7 @@ namespace Assets.Scripts.Areas.Hideout
                 return;
             }
 
-            if (craftingUi.BuildHideout != null && (!available || Keyboard.current?.escapeKey.wasPressedThisFrame == true))
+            if (craftingUi.BuildHideout != null && !available)
             {
                 craftingUi.Hide();
             }
@@ -148,7 +148,7 @@ namespace Assets.Scripts.Areas.Hideout
 
             HideoutBuilding hoveredBuilding = null;
 
-            if (!travel.IsTransitioning && mouse != null && Camera.main != null && !InputFocusUI.IsAnyInputFocused
+            if (!travel.IsTransitioning && mouse != null && Camera.main != null && !InputFocusUI.IsGameplayInputBlocked
                 && !(EventSystem.current?.IsPointerOverGameObject() ?? false)
                 && Physics.Raycast(Camera.main.ScreenPointToRay(mouse.position.ReadValue()), out var hit))
             {
@@ -174,7 +174,7 @@ namespace Assets.Scripts.Areas.Hideout
 
             CursorUI.Instance.ShowPointer();
 
-            if (mouse.rightButton.wasPressedThisFrame)
+            if (GameplayShortcuts.WasWorldInteractionPressed())
             {
                 _clientBuilding = hoveredBuilding;
                 var crafting = GetComponent<Crafting>();

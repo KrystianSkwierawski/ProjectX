@@ -168,26 +168,29 @@ namespace Assets.Scripts.Areas.Character.Mono
         {
             var mouse = Mouse.current;
 
-            if (mouse == null || !Application.isFocused || InputFocusUI.IsAnyInputFocused)
+            if (mouse == null || !Application.isFocused || InputFocusUI.IsGameplayInputBlocked)
             {
                 _rightClickTarget = null;
 
                 return;
             }
 
-            // Cursor position is locked while RMB steers, so measure mouse delta.
+            var preferences = CharacterSettingsManager.Instance.Preferences;
+            var interact = GameplayShortcuts.GetControl(preferences.CameraRotateKey);
+
+            // Cursor position is locked while steering, so measure mouse delta.
             if (_rightClickTarget != null)
             {
                 _rightClickTravel += mouse.delta.ReadValue().magnitude;
 
-                if (mouse.rightButton.wasReleasedThisFrame)
+                if (interact?.wasReleasedThisFrame == true)
                 {
                     var unselect = _rightClickTarget == _selectedTarget && _rightClickTravel < 4f;
                     _rightClickTarget = null;
 
                     if (unselect)
                     {
-                        Debug.Log($"Combat target cleared by RMB click; owner={OwnerClientId}.");
+                        Debug.Log($"Combat target cleared by interaction shortcut; owner={OwnerClientId}.");
                         HandleUnselect();
                         UnselectServerRpc();
                     }
@@ -195,12 +198,19 @@ namespace Assets.Scripts.Areas.Character.Mono
                     return;
                 }
 
-                if (mouse.rightButton.isPressed)
+                if (interact?.isPressed == true)
                 {
                     return;
                 }
 
                 _rightClickTarget = null;
+            }
+
+            if (GameplayShortcuts.IsMouseOverUi())
+            {
+                CursorUI.Instance.ShowDefault();
+
+                return;
             }
 
             var ray = Camera.main.ScreenPointToRay(mouse.position.ReadValue());
@@ -223,16 +233,19 @@ namespace Assets.Scripts.Areas.Character.Mono
 
             CursorUI.Instance.ShowPointer();
 
-            if (!mouse.leftButton.wasPressedThisFrame && mouse.rightButton.wasPressedThisFrame
+            var selectPressed = GameplayShortcuts.GetControl(preferences.CameraOrbitKey)?.wasPressedThisFrame == true;
+            var interactPressed = interact?.wasPressedThisFrame == true;
+
+            if (!selectPressed && interactPressed
                 && UserManager.Instance.Characters[OwnerClientId].WeaponType.GetWeaponCategory() == WeaponCategoryEnum.None)
             {
                 return;
             }
 
-            if (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame)
+            if (selectPressed || interactPressed)
             {
                 // Defer a second click until release so dragging still steers the camera.
-                if (!_onlyView && mouse.rightButton.wasPressedThisFrame && hit.transform.gameObject == _selectedTarget)
+                if (!_onlyView && interactPressed && hit.transform.gameObject == _selectedTarget)
                 {
                     _rightClickTarget = _selectedTarget;
                     _rightClickTravel = 0f;
@@ -240,7 +253,7 @@ namespace Assets.Scripts.Areas.Character.Mono
                     return;
                 }
 
-                _onlyView = mouse.leftButton.wasPressedThisFrame || (!_onlyView && mouse.rightButton.wasPressedThisFrame && hit.transform.gameObject == _selectedTarget);
+                _onlyView = selectPressed || (!_onlyView && interactPressed && hit.transform.gameObject == _selectedTarget);
 
                 if (_currentlySelectedRenderer != null)
                 {

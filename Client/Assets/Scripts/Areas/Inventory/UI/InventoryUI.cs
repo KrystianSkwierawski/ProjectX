@@ -7,6 +7,7 @@ using Assets.Scripts.Areas.Character;
 using Assets.Scripts.Areas.Character.UI;
 using Assets.Scripts.Areas.Inventory.Enums;
 using Assets.Scripts.Areas.Inventory.Models;
+using Assets.Scripts.Areas.Inventory.Mono;
 using Assets.Scripts.Areas.Inventory.Shared;
 using Assets.Scripts.Areas.Inventory.Subscriptions;
 using Assets.Scripts.Areas.Shared.Enums;
@@ -163,6 +164,8 @@ namespace Assets.Scripts.Areas.Inventory.UI
                    obj.GameObject.SetActive(false);
                }
             );
+
+            UserManager.Instance.LanguageChanged += RefreshLocalizedPreviews;
         }
 
         public void Toggle()
@@ -170,6 +173,14 @@ namespace Assets.Scripts.Areas.Inventory.UI
             if (Inventory.activeSelf)
             {
                 AudioManager.Instance.TryPlayOneShot(AudioTypeEnum.InventoryClose, 0.5f);
+
+                var stash = CharacterStash.Local;
+
+                if (stash?.IsOpening == true)
+                {
+                    stash.Close();
+                    Debug.Log($"Pending stash open canceled with inventory close. CharacterId: {UserManager.Instance.SelectedCharacterId}.");
+                }
 
                 ClearDragPreview();
                 Inventory.SetActive(false);
@@ -190,6 +201,11 @@ namespace Assets.Scripts.Areas.Inventory.UI
             AudioManager.Instance.TryPlayOneShot(AudioTypeEnum.InventoryOpen, 0.5f);
 
             Inventory.SetActive(true);
+
+            if (_lootPoolObjects.Count > 0)
+            {
+                Loot.SetActive(true);
+            }
         }
 
         public void UpdateInventory(CharacterInventoryDto dto)
@@ -227,11 +243,7 @@ namespace Assets.Scripts.Areas.Inventory.UI
                 slot.Image.color = ColorUI.White;
                 slot.Image.texture = Textures[item.Type];
 
-                slot.PreviewTitleMesh.text = TranslateManager.Instance.GetByKey($"{item.Type}Title");
-
-                var description = PrepareDescription(item);
-
-                slot.PreviewDescriptionMesh.text = description.ToString();
+                UpdatePreviewText(slot, item);
 
                 slot.Type = item.Type;
                 slot.HoverUI.enabled = true;
@@ -282,6 +294,28 @@ namespace Assets.Scripts.Areas.Inventory.UI
             {
                 UpdateInventory(InventoryManager.Instance.Dto);
             }
+        }
+
+        private void RefreshLocalizedPreviews()
+        {
+            foreach (var slot in _inventorySlots ?? Array.Empty<InventorySlot>())
+            {
+                if (slot.Item is { Type: not InventoryItemEnum.None, Count: > 0 } item)
+                {
+                    UpdatePreviewText(slot, item);
+                }
+            }
+
+            foreach (var slot in _lootPoolObjects.Values)
+            {
+                UpdatePreviewText(slot, slot.Item);
+            }
+        }
+
+        private void UpdatePreviewText(InventorySlot slot, InventoryItemDto item)
+        {
+            slot.PreviewTitleMesh.text = TranslateManager.Instance.GetByKey($"{item.Type}Title");
+            slot.PreviewDescriptionMesh.text = PrepareDescription(item);
         }
 
         private void BeginDrag(InventorySlot slot, PointerEventData eventData)
@@ -853,7 +887,7 @@ namespace Assets.Scripts.Areas.Inventory.UI
         public void UseActionBarItem(InventoryItemEnum type)
         {
             // The shared use subscription sells items while the merchant is open.
-            if (!type.IsActionBarItem() || IsDragging || InputFocusUI.IsAnyInputFocused
+            if (!type.IsActionBarItem() || IsDragging || InputFocusUI.IsGameplayInputBlocked
                 || StashUI.Instance?.IsOpen == true || TradeUI.Instance?.HasSession == true || MerchantUI.Instance.Merchant.activeSelf
                 || NetworkManager.Singleton?.IsConnectedClient != true)
             {
@@ -1054,11 +1088,17 @@ namespace Assets.Scripts.Areas.Inventory.UI
 
                 ItemRarityUI.Apply(slot.Image.transform.parent, item.Type);
 
-                slot.PreviewTitleMesh.text = TranslateManager.Instance.GetByKey($"{item.Type}Title");
-                slot.PreviewDescriptionMesh.text = PrepareDescription(item);
+                UpdatePreviewText(slot, item);
                 slot.HoverUI.enabled = true;
                 slot.DragTrigger.enabled = true;
             }
+        }
+
+        protected override void OnDestroy()
+        {
+            UserManager.Instance.LanguageChanged -= RefreshLocalizedPreviews;
+
+            base.OnDestroy();
         }
 
         private void TakeLoot(InventorySlot slot)

@@ -16,6 +16,8 @@ namespace Assets.Scripts.Areas.Shared.UI
         private TextMeshProUGUI _title;
         private TextMeshProUGUI _description;
 
+        public void SetTranslationKey(string translationKey) => _translationKey = translationKey;
+
         private void Start()
         {
             _key = gameObject.GetInstanceID().ToString();

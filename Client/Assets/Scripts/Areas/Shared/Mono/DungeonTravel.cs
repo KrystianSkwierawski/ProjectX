@@ -176,7 +176,7 @@ namespace Assets.Scripts.Areas.Shared.Mono
             DungeonPortal portal = null;
             var mouse = Mouse.current;
 
-            if (mouse != null && Camera.main != null && !InputFocusUI.IsAnyInputFocused
+            if (mouse != null && Camera.main != null && !InputFocusUI.IsGameplayInputBlocked
                 && !(EventSystem.current?.IsPointerOverGameObject() ?? false))
             {
                 var ray = Camera.main.ScreenPointToRay(mouse.position.ReadValue());
@@ -197,7 +197,7 @@ namespace Assets.Scripts.Areas.Shared.Mono
 
             CursorUI.Instance.ShowPointer();
 
-            if (mouse.rightButton.wasPressedThisFrame)
+            if (GameplayShortcuts.WasWorldInteractionPressed())
             {
                 UsePortalServerRpc(portal.Destination);
             }

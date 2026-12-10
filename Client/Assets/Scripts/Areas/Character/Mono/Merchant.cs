@@ -130,11 +130,17 @@ namespace Assets.Scripts.Areas.Character.Mono
 
         private void CheckHide()
         {
-            if (_merchantNpc != null && _input.Move != Vector2.zero && _merchantNpc.transform.IsFarToTarget(transform.gameObject, _npcMaxDistance) || Keyboard.current.escapeKey.wasPressedThisFrame)
+            if (_merchantNpc != null && _input.Move != Vector2.zero
+                && _merchantNpc.transform.IsFarToTarget(transform.gameObject, _npcMaxDistance))
             {
-                MerchantUI.Instance.Hide();
-                _merchantNpc = null;
+                Close();
             }
+        }
+
+        public void Close()
+        {
+            MerchantUI.Instance.Hide();
+            _merchantNpc = null;
         }
 
         private void CheckNpcClicked()
@@ -163,7 +169,7 @@ namespace Assets.Scripts.Areas.Character.Mono
 
             CursorUI.Instance.ShowPointer();
 
-            if (mouse.rightButton.wasPressedThisFrame)
+            if (GameplayShortcuts.WasWorldInteractionPressed())
             {
                 MerchantUI.Instance.Show(_merchantNpc.Items);
             }

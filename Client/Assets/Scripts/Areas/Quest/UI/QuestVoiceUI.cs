@@ -32,6 +32,8 @@ namespace Assets.Scripts.Areas.Quest.UI
         private int _pageIndex;
         private bool _paused;
 
+        internal bool IsOpen => _panel != null && _panel.gameObject.activeInHierarchy;
+
         internal void Bind(RectTransform panel)
         {
             _canvas = GetComponent<Canvas>();
@@ -51,6 +53,10 @@ namespace Assets.Scripts.Areas.Quest.UI
             _source = gameObject.AddComponent<AudioSource>();
             _source.playOnAwake = false;
             _source.spatialBlend = 0f;
+
+            var settings = CharacterSettingsManager.Instance;
+            SetVolume(settings.Preferences.VoiceVolume);
+            settings.VoiceVolumeChanged += SetVolume;
 
             TrackHudPanel(transform.Find("DamageMeter"));
 
@@ -86,7 +92,7 @@ namespace Assets.Scripts.Areas.Quest.UI
 
         internal void Enqueue(QuestDto quest, bool turnIn)
         {
-            var language = UserManager.Instance.Language;
+            var language = QuestManager.Instance.DefinitionLanguage;
             var text = turnIn ? quest.CompleteDescription : quest.Description;
 
             if (string.IsNullOrWhiteSpace(text))
@@ -116,6 +122,10 @@ namespace Assets.Scripts.Areas.Quest.UI
         }
 
         private void OnDisable() => Clear();
+
+        private void OnDestroy() => CharacterSettingsManager.Instance.VoiceVolumeChanged -= SetVolume;
+
+        private void SetVolume(int volume) => _source.volume = volume / 100f;
 
         private void Update()
         {
@@ -267,7 +277,7 @@ namespace Assets.Scripts.Areas.Quest.UI
             UpdatePauseLabel();
         }
 
-        private void Skip()
+        internal void Skip()
         {
             Debug.Log($"[QuestVoiceUI] Skipped {_source.clip?.name}, pending={_pending.Count}.", this);
             PlayNext();

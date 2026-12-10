@@ -23,7 +23,6 @@ using TradeController = Assets.Scripts.Areas.Trade.Mono.Trade;
 using Cysharp.Threading.Tasks;
 using Unity.Netcode;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace Assets.Scripts.Areas.Inventory.Mono
 {
@@ -352,7 +351,7 @@ namespace Assets.Scripts.Areas.Inventory.Mono
         {
             UpdateActiveBuffs();
 
-            if (IsOwner && !InputFocusUI.IsAnyInputFocused && Keyboard.current.bKey.wasPressedThisFrame)
+            if (IsOwner && GameplayShortcuts.WasPressed(CharacterSettingsManager.Instance.Preferences.InventoryKey))
             {
                 InventoryUI.Instance.Toggle();
             }

@@ -5,7 +5,7 @@ using Assets.Scripts.Areas.Shared.Mono;
 using Assets.Scripts.Areas.Shared.UI;
 using TMPro;
 using UnityEngine;
-using UnityEngine.InputSystem;
+using Assets.Scripts.Areas.Character;
 using UnityEngine.UI;
 
 namespace Assets.Scripts.Areas.Combat.UI
@@ -44,14 +44,13 @@ namespace Assets.Scripts.Areas.Combat.UI
             _panel.transform.Find("Close").GetComponent<Button>().onClick.AddListener(Hide);
             _panel.transform.Find("Reset").GetComponent<Button>().onClick.AddListener(ResetMeter);
             DamageMeterState.Changed += Refresh;
+            UserManager.Instance.LanguageChanged += Refresh;
             _panel.SetActive(false);
         }
 
         private void Update()
         {
-            var keyboard = Keyboard.current;
-
-            if (keyboard != null && !InputFocusUI.IsAnyInputFocused && keyboard.rightBracketKey.wasPressedThisFrame)
+            if (GameplayShortcuts.WasPressed(CharacterSettingsManager.Instance.Preferences.DamageMeterKey))
             {
                 Toggle();
             }
@@ -64,6 +63,8 @@ namespace Assets.Scripts.Areas.Combat.UI
                 UpdateLayout();
             }
         }
+
+        public bool IsOpen => _panel != null && _panel.activeInHierarchy;
 
         public void Toggle()
         {
@@ -191,6 +192,7 @@ namespace Assets.Scripts.Areas.Combat.UI
         private void OnDestroy()
         {
             DamageMeterState.Changed -= Refresh;
+            UserManager.Instance.LanguageChanged -= Refresh;
         }
     }
 }

@@ -16,7 +16,6 @@ using Assets.Scripts.Areas.Trade.Models;
 using Cysharp.Threading.Tasks;
 using TMPro;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using TradeController = Assets.Scripts.Areas.Trade.Mono.Trade;
 
@@ -107,12 +106,9 @@ namespace Assets.Scripts.Areas.Trade.UI
             base.OnDestroy();
         }
 
-        private void Update()
+        public void RequestClose()
         {
-            if (_panel.activeSelf && Keyboard.current.escapeKey.wasPressedThisFrame && !InputFocusUI.IsAnyInputFocused)
-            {
-                _controller?.Cancel();
-            }
+            _controller?.Cancel();
         }
 
         private void LateUpdate()

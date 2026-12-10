@@ -16,7 +16,6 @@ using Assets.Scripts.Areas.Shared.UI;
 using Cysharp.Threading.Tasks;
 using Unity.Netcode;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace Assets.Scripts.Areas.Friends.Mono
 {
@@ -81,15 +80,11 @@ namespace Assets.Scripts.Areas.Friends.Mono
                 return;
             }
 
-            if (Keyboard.current.oKey.wasPressedThisFrame && !InputFocusUI.IsAnyInputFocused)
+            if (GameplayShortcuts.WasPressed(CharacterSettingsManager.Instance.Preferences.FriendsKey))
             {
                 FriendListUI.Instance.Toggle();
             }
 
-            if (Keyboard.current.escapeKey.wasPressedThisFrame && FriendListUI.Instance.IsOpen)
-            {
-                FriendListUI.Instance.Hide();
-            }
         }
 
         public override void OnNetworkDespawn()

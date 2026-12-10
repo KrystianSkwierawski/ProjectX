@@ -736,8 +736,8 @@ namespace Assets.Scripts.Areas.Quest.Mono
 
             var displayedNpc = QuestUI.Instance.DisplayedNpc;
 
-            if ((displayedNpc != null && _input.Move != Vector2.zero && displayedNpc.transform.IsFarToTarget(transform.gameObject, _npcMaxDistance))
-                || Keyboard.current.escapeKey.wasPressedThisFrame)
+            if (displayedNpc != null && _input.Move != Vector2.zero
+                && displayedNpc.transform.IsFarToTarget(transform.gameObject, _npcMaxDistance))
             {
                 QuestUI.Instance.Hide();
 
@@ -787,7 +787,7 @@ namespace Assets.Scripts.Areas.Quest.Mono
 
             CursorUI.Instance.ShowPointer();
 
-            if (mouse.rightButton.wasPressedThisFrame)
+            if (GameplayShortcuts.WasWorldInteractionPressed())
             {
                 QuestUI.Instance.Show(questNpc);
             }

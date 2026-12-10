@@ -11,6 +11,7 @@ using Assets.Scripts.Areas.Inventory.UI;
 using Assets.Scripts.Areas.Professions.Enums;
 using Assets.Scripts.Areas.Professions.Models;
 using Assets.Scripts.Areas.Quest.UI;
+using Assets.Scripts.Areas.Shared.Enums;
 using Assets.Scripts.Areas.Shared.Mono;
 using Assets.Scripts.Areas.Shared.Subscriptions;
 using Assets.Scripts.Areas.Shared.UI;
@@ -67,7 +68,7 @@ namespace Assets.Scripts.Areas.Professions.UI
 
         public System.Action BuildHideout { get; private set; }
 
-        private string _craftButtonText;
+        private TranslateUI _craftButtonTranslation;
         private HideoutBuildingDto _hideout;
         private bool _hideoutComplete;
         private readonly List<GameObject> _farmSlots = new List<GameObject>();
@@ -122,11 +123,12 @@ namespace Assets.Scripts.Areas.Professions.UI
             BuildHideout = build;
             _hideout = definition;
             _hideoutComplete = SelectedBuilding?.IsComplete == true;
+
             var built = definition.BuildEndsAt.HasValue;
             var requirement = (built ? definition.UpgradeRequirement : definition.Requirement)?.Items
                 ?? System.Array.Empty<InventoryItemDto>();
-            _craftButtonText = CraftButton.GetComponentInChildren<TMP_Text>().text;
-            CraftButton.GetComponentInChildren<TMP_Text>().text = TranslateManager.Instance.GetByKey(built ? "HideoutUpgrade" : "HideoutBuild");
+
+            _craftButtonTranslation.SetKey(built ? TranslateKeyEnum.HideoutUpgrade : TranslateKeyEnum.HideoutBuild);
             CurrentRecipe = new CraftingRecipeDto
             {
                 Requirement = new CraftingRecipeRequirementDto { Items = requirement, Level = 0 }
@@ -140,15 +142,10 @@ namespace Assets.Scripts.Areas.Professions.UI
             GearUI.Instance.Hide();
 
             var title = _recipesObjectPool.Get();
-            title.Mesh.text = TranslateManager.Instance.GetByKey(definition.Name + "Title");
-            if (BuildingLevel.HasValue)
-            {
-                title.Mesh.text += $" · {TranslateManager.Instance.GetByKey("HideoutLevel")} {BuildingLevel}";
-            }
-
             title.Mesh.color = ColorUI.Green;
             ChatItemSource.Bind(title.GameObject.transform, InventoryItemEnum.None);
-            _recipesPoolObjects.Add(InventoryItemEnum.Chamomile, title);
+            _recipesPoolObjects.Add(InventoryItemEnum.None, title);
+
             RewardText.SetActive(true);
             var preview = _recipeObjectPool.Get();
             preview.GameObject.transform.SetParent(Reward.transform, false);
@@ -156,9 +153,7 @@ namespace Assets.Scripts.Areas.Professions.UI
             preview.Mesh.text = string.Empty;
             preview.Mesh.gameObject.SetActive(false);
 
-            ConfigurePreview(preview,
-                TranslateManager.Instance.GetByKey(definition.Name + "Title"),
-                TranslateManager.Instance.GetByKey(definition.Name + "Description"));
+            ConfigurePreview(preview);
 
             _recipeObjects.Add(InventoryItemEnum.None, preview);
 
@@ -184,7 +179,8 @@ namespace Assets.Scripts.Areas.Professions.UI
             Crafting.SetActive(true);
             CraftButton.gameObject.SetActive(!built || definition.UpgradeTime > 0);
             CraftButton.interactable = HasAllRequirements;
-            UpdateHideoutLabel();
+
+            RefreshHideoutLanguage();
         }
 
         private static Texture GetHideoutIcon(HideoutBuildingDto definition)
@@ -282,12 +278,6 @@ namespace Assets.Scripts.Areas.Professions.UI
                 count.raycastTarget = false;
                 preview.SetActive(false);
                 slot.GetComponent<HoverUI>().enabled = true;
-                var title = shownType != InventoryItemEnum.None ? shownType + "Title"
-                    : UsesSeeds ? "HideoutSeeds" : _hideout.HarvestItem + "Title";
-                var description = UsesSeeds ? "HideoutSeedHint"
-                    : state.Ready != InventoryItemEnum.None ? "HideoutResourceReady" : "HideoutResourceRegrowing";
-                preview.transform.Find("Title").GetComponent<TextMeshProUGUI>().text = TranslateManager.Instance.GetByKey(title);
-                preview.transform.Find("Description").GetComponent<TextMeshProUGUI>().text = TranslateManager.Instance.GetByKey(description);
 
                 var key = slot.GetInstanceID().ToString();
                 OnPointerEnterSubscription.Instance.Subscribe(key, _ => preview.SetActive(true));
@@ -400,6 +390,7 @@ namespace Assets.Scripts.Areas.Professions.UI
             Requirements = Recipe.transform.Find("Requirements").gameObject;
             RequirementsText = Recipe.transform.Find("RequirementsText").gameObject;
             CraftButton = Crafting.transform.Find("CraftButton").GetComponent<Button>();
+            _craftButtonTranslation = CraftButton.GetComponentInChildren<TranslateUI>(true);
             ExitButton = Crafting.transform.Find("ExitButton").GetComponent<Button>();
 
             _recipesObjectPool = new ObjectPool<RecipesPoolObject>(
@@ -463,6 +454,7 @@ namespace Assets.Scripts.Areas.Professions.UI
                 },
                 actionOnRelease: (RecipePoolObject obj) =>
                 {
+                    obj.Item = null;
                     obj.GameObject.SetActive(false);
                     obj.Preview.SetActive(false);
                     obj.GameObject.transform.SetParent(CraftingCanvas.transform, false);
@@ -478,6 +470,88 @@ namespace Assets.Scripts.Areas.Professions.UI
                     obj.HoverUI.enabled = false;
                 }
             );
+
+            UserManager.Instance.LanguageChanged += RefreshStationLanguage;
+        }
+
+        protected override void OnDestroy()
+        {
+            UserManager.Instance.LanguageChanged -= RefreshStationLanguage;
+
+            base.OnDestroy();
+        }
+
+        private void RefreshStationLanguage()
+        {
+            var user = UserManager.Instance;
+
+            if (BuildHideout != null)
+            {
+                RefreshHideoutLanguage();
+
+                Debug.Log($"[CraftingUI] Refreshed hideout panel. CharacterId: {user.SelectedCharacterId}, Language: {user.Language}, Building: {_hideout.Id}.", this);
+
+                return;
+            }
+
+            if (CurrentType == CraftingRecipeTypeEnum.None)
+            {
+                return;
+            }
+
+            foreach (var recipeRow in _recipesPoolObjects)
+            {
+                recipeRow.Value.Mesh.text = ItemTitle(recipeRow.Key);
+            }
+
+            foreach (var preview in _recipeObjects.Values)
+            {
+                UpdateItemPreviewText(preview);
+            }
+
+            Debug.Log($"[CraftingUI] Refreshed station recipes. CharacterId: {user.SelectedCharacterId}, Language: {user.Language}, Type: {CurrentType}, Recipes: {_recipesPoolObjects.Count}.", this);
+        }
+
+        private void RefreshHideoutLanguage()
+        {
+            var translations = TranslateManager.Instance;
+            var title = translations.GetByKey(_hideout.Name + "Title");
+            var level = BuildingLevel;
+
+            _recipesPoolObjects[InventoryItemEnum.None].Mesh.text = level.HasValue
+                ? $"{title} · {translations.GetByKey("HideoutLevel")} {level.Value}"
+                : title;
+
+            foreach (var entry in _recipeObjects)
+            {
+                if (entry.Key == InventoryItemEnum.None)
+                {
+                    entry.Value.PreviewTitleMesh.text = title;
+                    entry.Value.PreviewDescriptionMesh.text = translations.GetByKey(_hideout.Name + "Description");
+                }
+                else
+                {
+                    UpdateItemPreviewText(entry.Value);
+                }
+            }
+
+            var resource = Resource;
+
+            for (var i = 0; i < _farmSlots.Count; i++)
+            {
+                var state = resource.Slots[i];
+                var shownType = state.Seeds.Count > 0 ? state.Seeds.Type : state.Ready;
+                var titleKey = shownType != InventoryItemEnum.None ? shownType + "Title"
+                    : UsesSeeds ? "HideoutSeeds" : _hideout.HarvestItem + "Title";
+                var descriptionKey = UsesSeeds ? "HideoutSeedHint"
+                    : state.Ready != InventoryItemEnum.None ? "HideoutResourceReady" : "HideoutResourceRegrowing";
+                var preview = _farmSlots[i].transform.Find("Preview");
+
+                preview.Find("Title").GetComponent<TextMeshProUGUI>().text = translations.GetByKey(titleKey);
+                preview.Find("Description").GetComponent<TextMeshProUGUI>().text = translations.GetByKey(descriptionKey);
+            }
+
+            UpdateHideoutLabel();
         }
 
         public void Show(GetCraftingRecipesDto dto, CraftingRecipeTypeEnum type)
@@ -525,7 +599,7 @@ namespace Assets.Scripts.Areas.Professions.UI
             {
                 ClearFarmSlots();
                 BuildHideout = null;
-                CraftButton.GetComponentInChildren<TMP_Text>().text = _craftButtonText;
+                _craftButtonTranslation.SetKey(TranslateKeyEnum.Craft);
                 CraftButton.gameObject.SetActive(true);
                 ClearRecipes();
                 ClearRecipe();
@@ -575,7 +649,7 @@ namespace Assets.Scripts.Areas.Professions.UI
             foreach (var recipe in dto.CraftingRecipes)
             {
                 var obj = _recipesObjectPool.Get();
-                obj.Mesh.text = TranslateManager.Instance.GetByKey($"{recipe.Reward.Item.Type}Title");
+                obj.Mesh.text = ItemTitle(recipe.Reward.Item.Type);
                 ChatItemSource.Bind(obj.GameObject.transform, recipe.Reward.Item.Type);
 
                 obj.Button.onClick.AddListener(() =>
@@ -649,9 +723,9 @@ namespace Assets.Scripts.Areas.Professions.UI
 
             obj.Image.texture = InventoryUI.Instance.Textures[item.Type];
 
-            ConfigurePreview(obj,
-                TranslateManager.Instance.GetByKey($"{item.Type}Title"),
-                InventoryUI.Instance.PrepareDescription(item));
+            obj.Item = item;
+            UpdateItemPreviewText(obj);
+            ConfigurePreview(obj);
 
             var count = item.Type == InventoryItemEnum.Xp
                 ? UserManager.Instance.GetLevelByRecipeType(CurrentType)
@@ -683,11 +757,17 @@ namespace Assets.Scripts.Areas.Professions.UI
             _recipeObjects.Add(item.Type, obj);
         }
 
-        private static void ConfigurePreview(RecipePoolObject obj, string title, string description)
+        private static string ItemTitle(InventoryItemEnum type) => TranslateManager.Instance.GetByKey($"{type}Title");
+
+        private static void UpdateItemPreviewText(RecipePoolObject obj)
+        {
+            obj.PreviewTitleMesh.text = ItemTitle(obj.Item.Type);
+            obj.PreviewDescriptionMesh.text = InventoryUI.Instance.PrepareDescription(obj.Item);
+        }
+
+        private static void ConfigurePreview(RecipePoolObject obj)
         {
             obj.Preview.SetActive(false);
-            obj.PreviewTitleMesh.text = title;
-            obj.PreviewDescriptionMesh.text = description;
             obj.HoverUI.enabled = true;
 
             var key = obj.GameObject.GetInstanceID().ToString();
@@ -740,6 +820,8 @@ namespace Assets.Scripts.Areas.Professions.UI
 
         private class RecipePoolObject
         {
+            public InventoryItemDto Item { get; set; }
+
             public GameObject GameObject { get; set; }
 
             public RawImage Image { get; set; }

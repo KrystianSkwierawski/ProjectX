@@ -157,7 +157,7 @@ namespace Assets.Scripts.Areas.Professions.Mono
 
             CursorUI.Instance.ShowPointer();
 
-            if (mouse.rightButton.wasPressedThisFrame && HasRequiredTool() && HasRequiredLevel(hit.transform.gameObject.name))
+            if (GameplayShortcuts.WasWorldInteractionPressed() && HasRequiredTool() && HasRequiredLevel(hit.transform.gameObject.name))
             {
                 _target = hit.transform.gameObject;
                 StartHerbalism();

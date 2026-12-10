@@ -121,7 +121,10 @@ namespace Assets.Scripts.Areas.Shared.Mono
                     await LoadBootstrapSceneAsync();
                 }
 
-                LoginUI.Instance.ShowRequestError(message);
+                if (!string.IsNullOrEmpty(message))
+                {
+                    LoginUI.Instance.ShowRequestError(message);
+                }
             }
             catch (Exception exception)
             {

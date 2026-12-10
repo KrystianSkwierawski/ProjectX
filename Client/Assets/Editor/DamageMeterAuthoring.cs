@@ -165,6 +165,14 @@ namespace ProjectX.Editor
             var slot = Object.Instantiate(bar.Find("Journal").gameObject, bar);
             slot.name = "DamageMeter";
             slot.transform.Find("Text").GetComponent<TMP_Text>().text = "\uF080";
+
+            var settings = bar.Find("Settings");
+
+            if (settings != null)
+            {
+                slot.transform.SetSiblingIndex(settings.GetSiblingIndex());
+            }
+
             foreach (var translation in slot.GetComponentsInChildren<MonoBehaviour>(true))
             {
                 if (translation == null) continue;
@@ -186,8 +194,9 @@ namespace ProjectX.Editor
             }
 
             var layout = bar.GetComponent<GridLayoutGroup>();
-            layout.constraintCount = 7;
-            ((RectTransform)bar).sizeDelta = new Vector2(400, 50);
+            layout.constraintCount = bar.childCount;
+            ((RectTransform)bar).sizeDelta = new Vector2(
+                bar.childCount * layout.cellSize.x + (bar.childCount - 1) * layout.spacing.x, layout.cellSize.y);
 
             var gear = GameObject.Find("GearCanvas").transform.Find("Gear/LeftPanel/Ammo/Text");
             var source = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Inventory/InventorySlot.prefab").transform.Find("Text");

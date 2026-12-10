@@ -131,8 +131,9 @@ namespace ProjectX.Editor
             }
 
             var layout = bar.GetComponent<GridLayoutGroup>();
-            layout.constraintCount = 6;
-            ((RectTransform)bar).sizeDelta = new Vector2(340, 50);
+            layout.constraintCount = bar.childCount;
+            ((RectTransform)bar).sizeDelta = new Vector2(
+                bar.childCount * layout.cellSize.x + (bar.childCount - 1) * layout.spacing.x, layout.cellSize.y);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();

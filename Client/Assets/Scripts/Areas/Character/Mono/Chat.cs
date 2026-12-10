@@ -28,12 +28,9 @@ namespace Assets.Scripts.Areas.Character.Mono
 
         private void Update()
         {
-            if (IsOwner)
+            if (IsOwner && !InputFocusUI.IsGameplayInputBlocked)
             {
                 CheckEnter();
-
-                CheckHide();
-
                 CheckToggle();
             }
         }
@@ -62,24 +59,15 @@ namespace Assets.Scripts.Areas.Character.Mono
 
         private void CheckEnter()
         {
-            if (!InputFocusUI.IsAnyInputFocused && ChatUI.Instance.Container.activeSelf && Keyboard.current.enterKey.wasPressedThisFrame)
+            if (ChatUI.Instance.Container.activeSelf && Keyboard.current?.enterKey.wasPressedThisFrame == true)
             {
                 ChatUI.Instance.InputField.ActivateInputField();
             }
         }
 
-        private void CheckHide()
-        {
-            if (ChatUI.Instance.InputField.isFocused && Keyboard.current.escapeKey.wasPressedThisFrame)
-            {
-                ChatUI.Instance.InputField.text = string.Empty;
-                ChatUI.Instance.InputField.DeactivateInputField();
-            }
-        }
-
         private void CheckToggle()
         {
-            if (!InputFocusUI.IsAnyInputFocused && Keyboard.current.zKey.wasPressedThisFrame)
+            if (GameplayShortcuts.WasPressed(CharacterSettingsManager.Instance.Preferences.ChatKey))
             {
                 ChatUI.Instance.Toggle();
             }

@@ -427,6 +427,24 @@ namespace Assets.Scripts.Areas.Quest.UI
 
         internal void ClearVoice() => _voice?.Clear();
 
+        internal void RefreshLocalizedContent()
+        {
+            foreach (var characterQuest in QuestManager.Instance.CharacterQuests)
+            {
+                UpdateProgress(characterQuest);
+            }
+
+            var quest = DisplayedNpc?.Quest;
+
+            if (quest == null)
+            {
+                return;
+            }
+
+            QuestTitleText.text = quest.Title;
+            ShowDetails(quest);
+        }
+
         private void ClearDetails()
         {
             foreach (var row in _detailRows)

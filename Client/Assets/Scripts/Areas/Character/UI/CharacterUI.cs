@@ -1,5 +1,4 @@
 using UnityEngine.UI;
-using UnityEngine.InputSystem;
 using Assets.Scripts.Areas.Inventory.Mono;
 using System.Linq;
 using Assets.Scripts.Areas.Professions.UI;
@@ -70,14 +69,6 @@ namespace Assets.Scripts.Areas.Character.UI
             }
 
             DescriptionText.text = string.Format(TranslateManager.Instance.GetByKey(TranslateKeyEnum.CharacterDescription), character.Levels.Values.Cast<object>().ToArray());
-        }
-
-        private void Update()
-        {
-            if (Character != null && Character.activeSelf && Keyboard.current?.escapeKey.wasPressedThisFrame == true)
-            {
-                Hide();
-            }
         }
 
         public void Hide()

@@ -250,6 +250,9 @@ namespace StarterAssets
             Input.MoveInput(Vector2.zero);
             Input.LookInput(Vector2.zero);
             Input.JumpInput(false);
+            Input.RotateInput(false);
+            _orbitPending = false;
+            _isOrbiting = false;
 
             _lockTarget = null;
             _cinemachineTargetYaw = transform.eulerAngles.y;
@@ -269,20 +272,20 @@ namespace StarterAssets
                 return;
             }
 
-            var allowInput = !InputFocusUI.IsAnyInputFocused;
+            var allowInput = Application.isFocused && !InputFocusUI.IsMovementInputBlocked;
 
 #if ENABLE_INPUT_SYSTEM
-            var keyboard = Keyboard.current;
+            var preferences = CharacterSettingsManager.Instance.Preferences;
+            Input.UpdateKeyboardMouse(preferences);
 
-            if (IsSpawned && IsClient && allowInput && Application.isFocused && keyboard != null
-                && keyboard.equalsKey.wasPressedThisFrame && !keyboard.shiftKey.isPressed
-                && !keyboard.ctrlKey.isPressed && !keyboard.altKey.isPressed)
+            if (IsSpawned && IsClient && GameplayShortcuts.WasPressed(preferences.AutoRunKey))
             {
                 Input.ToggleAutoRun();
             }
+
+            HandleCameraInput(allowInput, preferences);
 #endif
 
-            HandleCameraOrbit(allowInput);
             HandleCusor();
 
             JumpAndGravity(allowInput);
@@ -292,11 +295,26 @@ namespace StarterAssets
             HandleZoom(allowInput);
         }
 
-        private void HandleCameraOrbit(bool allowInput)
+        private void HandleCameraInput(bool allowInput, GameplayPreferences preferences)
         {
             var mouse = Mouse.current;
 
-            if (!allowInput || !Application.isFocused || mouse == null || !mouse.leftButton.isPressed)
+            if (!allowInput || mouse == null)
+            {
+                Input.RotateInput(false);
+                _orbitPending = false;
+                _isOrbiting = false;
+
+                return;
+            }
+
+            var rotate = GameplayShortcuts.GetControl(preferences.CameraRotateKey);
+            Input.RotateInput(rotate?.isPressed == true
+                && (Input.Rotate || rotate.wasPressedThisFrame && !GameplayShortcuts.IsMouseOverUi()));
+
+            var orbit = GameplayShortcuts.GetControl(preferences.CameraOrbitKey);
+
+            if (orbit?.isPressed != true)
             {
                 _orbitPending = false;
                 _isOrbiting = false;
@@ -304,9 +322,9 @@ namespace StarterAssets
                 return;
             }
 
-            if (mouse.leftButton.wasPressedThisFrame)
+            if (orbit.wasPressedThisFrame)
             {
-                _orbitPending = EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject();
+                _orbitPending = !GameplayShortcuts.IsMouseOverUi();
                 _orbitStartPosition = mouse.position.ReadValue();
             }
 
@@ -333,7 +351,7 @@ namespace StarterAssets
             {
                 if (_lastMousePos == null)
                 {
-                    _lastMousePos = Mouse.current.position.ReadValue();
+                    _lastMousePos = Mouse.current?.position.ReadValue();
                 }
 
                 Cursor.visible = false;
@@ -347,7 +365,7 @@ namespace StarterAssets
 
                 if (_lastMousePos.HasValue)
                 {
-                    Mouse.current.WarpCursorPosition(_lastMousePos.Value);
+                    Mouse.current?.WarpCursorPosition(_lastMousePos.Value);
                     _lastMousePos = null;
                 }
             }
@@ -412,7 +430,7 @@ namespace StarterAssets
 
         private void LateUpdate()
         {
-            if (!IsOwner || InputFocusUI.IsAnyInputFocused)
+            if (!IsOwner || !Application.isFocused || InputFocusUI.IsMovementInputBlocked)
             {
                 return;
             }
@@ -428,7 +446,7 @@ namespace StarterAssets
                 return;
             }
 
-            // RMB steers facing during movement and at rest; LMB only orbits the camera.
+            // Steering rotates the character with the camera. Orbiting leaves its heading alone.
             _targetRotation = _cinemachineTargetYaw;
             _rotationVelocity = 0f;
             var cameraRotation = CinemachineCameraTarget.transform.rotation;
@@ -516,11 +534,13 @@ namespace StarterAssets
 
             if (IsCameraRotating && Input.Look.sqrMagnitude >= _threshold && (!LockCameraPosition || _isOrbiting || _manualTargetCamera))
             {
-                //Don't multiply mouse input by Time.deltaTime;
-                float deltaTimeMultiplier = IsCurrentDeviceMouse ? 1.0f : Time.deltaTime;
+                var preferences = CharacterSettingsManager.Instance.Preferences;
+                var sensitivity = preferences.MouseSensitivity / 100f;
+                var deltaTimeMultiplier = IsCurrentDeviceMouse ? 1f : Time.deltaTime;
+                var pitchDirection = preferences.InvertMouseY ? -1f : 1f;
 
-                _cinemachineTargetYaw += Input.Look.x * deltaTimeMultiplier;
-                _cinemachineTargetPitch += Input.Look.y * deltaTimeMultiplier;
+                _cinemachineTargetYaw += Input.Look.x * sensitivity * deltaTimeMultiplier;
+                _cinemachineTargetPitch += Input.Look.y * sensitivity * deltaTimeMultiplier * pitchDirection;
             }
 
             // clamp our rotations so our values are limited 360 degrees
@@ -757,7 +777,7 @@ namespace StarterAssets
             if (animationEvent.animatorClipInfo.weight > 0.5f && FootstepAudioClips.Length > 0)
             {
                 var index = Random.Range(0, FootstepAudioClips.Length);
-                AudioSource.PlayClipAtPoint(FootstepAudioClips[index], transform.TransformPoint(_controller.center), FootstepAudioVolume);
+                AudioManager.PlayEffectAtPoint(FootstepAudioClips[index], transform.TransformPoint(_controller.center), FootstepAudioVolume);
             }
         }
 
@@ -765,7 +785,7 @@ namespace StarterAssets
         {
             if (animationEvent.animatorClipInfo.weight > 0.5f)
             {
-                AudioSource.PlayClipAtPoint(LandingAudioClip, transform.TransformPoint(_controller.center), FootstepAudioVolume);
+                AudioManager.PlayEffectAtPoint(LandingAudioClip, transform.TransformPoint(_controller.center), FootstepAudioVolume);
             }
         }
 

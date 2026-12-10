@@ -11,7 +11,6 @@ using Assets.Scripts.Areas.Shared.Subscriptions;
 using Cysharp.Threading.Tasks;
 using TMPro;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace Assets.Scripts.Areas.Shared.UI
@@ -20,12 +19,6 @@ namespace Assets.Scripts.Areas.Shared.UI
     {
         internal const float CastBarGap = 8f;
 
-        private static readonly Key[] ShortcutKeys =
-        {
-            Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5,
-            Key.Digit6, Key.Digit7, Key.Digit8, Key.Digit9, Key.Digit0
-        };
-
         private readonly Slot[] _slots = new Slot[CharacterSettingsManager.SlotCount];
         private RectTransform _bar;
         private RectTransform _castBar;
@@ -33,7 +26,9 @@ namespace Assets.Scripts.Areas.Shared.UI
         private GridLayoutGroup _layout;
         private Vector2 _lastCanvasSize;
         private InventoryItemEnum[] _bindings;
+        private string[] _displayedShortcutKeys;
         private int _editRevision;
+        private int _pendingBindingSaves;
 
         protected override bool PersistBetweenScenes => false;
 
@@ -66,6 +61,7 @@ namespace Assets.Scripts.Areas.Shared.UI
                     Root = root,
                     Image = root.Find("Background").GetComponent<RawImage>(),
                     Count = root.Find("Text").GetComponent<TextMeshProUGUI>(),
+                    Shortcut = root.Find("Shortcut").GetComponent<TextMeshProUGUI>(),
                     Preview = preview,
                     Title = preview.transform.Find("Title").GetComponent<TextMeshProUGUI>(),
                     Description = preview.transform.Find("Description").GetComponent<TextMeshProUGUI>(),
@@ -73,7 +69,11 @@ namespace Assets.Scripts.Areas.Shared.UI
                 };
                 _slots[i] = slot;
 
-                root.Find("Shortcut").GetComponent<TextMeshProUGUI>().text = ((i + 1) % 10).ToString();
+                slot.Shortcut.enableAutoSizing = true;
+                slot.Shortcut.fontSizeMin = 9f;
+                slot.Shortcut.fontSizeMax = 18f;
+                slot.Shortcut.textWrappingMode = TextWrappingModes.NoWrap;
+
                 var button = root.GetComponent<ButtonUI>();
                 button.onClick.RemoveAllListeners();
 
@@ -106,7 +106,11 @@ namespace Assets.Scripts.Areas.Shared.UI
                 OnPointerExitSubscription.Instance.Subscribe(slot.Key, e => slot.Preview.SetActive(false));
             }
 
+            RefreshShortcutLabels(CharacterSettingsManager.Instance.Preferences.ActionBarKeys);
             RefreshInventory();
+
+            CharacterSettingsManager.Instance.ActionBarBindingsConfirmed += SynchronizeConfirmedBindings;
+            UserManager.Instance.LanguageChanged += RefreshInventory;
         }
 
         private void Update()
@@ -126,21 +130,30 @@ namespace Assets.Scripts.Areas.Shared.UI
                 }
             }
 
-            var keyboard = Keyboard.current;
+            var shortcutKeys = CharacterSettingsManager.Instance.Preferences.ActionBarKeys;
 
-            if (keyboard == null || InputFocusUI.IsAnyInputFocused
-                || keyboard.ctrlKey.isPressed || keyboard.altKey.isPressed || keyboard.shiftKey.isPressed)
+            if (_displayedShortcutKeys != shortcutKeys)
             {
-                return;
+                RefreshShortcutLabels(shortcutKeys);
             }
 
-            for (var i = 0; i < ShortcutKeys.Length; i++)
+            for (var i = 0; i < _slots.Length; i++)
             {
-                if (keyboard[ShortcutKeys[i]].wasPressedThisFrame)
+                if (GameplayShortcuts.WasPressed(shortcutKeys[i]))
                 {
                     InventoryUI.Instance.UseActionBarItem(GetBinding(i));
                     break;
                 }
+            }
+        }
+
+        private void RefreshShortcutLabels(string[] shortcutKeys)
+        {
+            _displayedShortcutKeys = shortcutKeys;
+
+            for (var i = 0; i < _slots.Length; i++)
+            {
+                _slots[i].Shortcut.text = GameplayShortcuts.DisplayName(shortcutKeys[i], compact: true);
             }
         }
 
@@ -163,8 +176,12 @@ namespace Assets.Scripts.Areas.Shared.UI
             _layout.cellSize = new Vector2(cellSize, cellSize);
             _bar.sizeDelta = new Vector2(columns * (cellSize + spacing.x) - spacing.x,
                 (10 / columns) * (cellSize + spacing.y) - spacing.y);
-            // Leave a separate bottom row for QuickAccess on narrow screens.
-            _bar.anchoredPosition = new Vector2(0f, canvasSize.x < 1200f ? 84f : 16f);
+
+            var actionBarRight = (canvasSize.x + _bar.sizeDelta.x) * .5f;
+            var quickAccess = QuickAccessUI.Instance;
+            var needsSeparateRow = quickAccess != null && actionBarRight + spacing.x > quickAccess.GetLeftEdge(canvasSize.x);
+
+            _bar.anchoredPosition = new Vector2(0f, needsSeparateRow ? 84f : 16f);
 
             if (_castBar != null && _castBarBorder != null)
             {
@@ -215,7 +232,9 @@ namespace Assets.Scripts.Areas.Shared.UI
             var cancellationToken = this.GetCancellationTokenOnDestroy();
             var revision = ++_editRevision;
             var snapshot = _bindings.ToArray();
+
             RefreshInventory();
+            _pendingBindingSaves++;
 
             try
             {
@@ -230,16 +249,36 @@ namespace Assets.Scripts.Areas.Shared.UI
 
                 if (!cancellationToken.IsCancellationRequested)
                 {
-                    if (revision == _editRevision)
-                    {
-                        InventoryUI.Instance.CancelDrag();
-                        _bindings = CharacterSettingsManager.Instance.Dto.ActionBars.ToArray();
-                        RefreshInventory();
-                    }
-
                     LogUI.Instance.ShowAsync(TranslateManager.Instance.GetByKey(TranslateKeyEnum.CharacterSettingsSaveFailed), color: ColorUI.Red).Forget();
                 }
             }
+            finally
+            {
+                _pendingBindingSaves--;
+
+                if (!cancellationToken.IsCancellationRequested)
+                {
+                    SynchronizeConfirmedBindings();
+                }
+            }
+        }
+
+        private void SynchronizeConfirmedBindings()
+        {
+            var settings = CharacterSettingsManager.Instance.Dto;
+
+            if (_pendingBindingSaves != 0 || settings?.ActionBars == null
+                || settings.CharacterId != UserManager.Instance.SelectedCharacterId
+                || _bindings.SequenceEqual(settings.ActionBars))
+            {
+                return;
+            }
+
+            InventoryUI.Instance.CancelDrag();
+            _bindings = settings.ActionBars.ToArray();
+            RefreshInventory();
+
+            Debug.Log($"Action bar synchronized with confirmed bindings. CharacterId: {settings.CharacterId}, Revision: {_editRevision}.");
         }
 
         public void RefreshInventory()
@@ -274,6 +313,9 @@ namespace Assets.Scripts.Areas.Shared.UI
 
         protected override void OnDestroy()
         {
+            CharacterSettingsManager.Instance.ActionBarBindingsConfirmed -= SynchronizeConfirmedBindings;
+            UserManager.Instance.LanguageChanged -= RefreshInventory;
+
             foreach (var slot in _slots.Where(x => x != null))
             {
                 OnPointerEnterSubscription.Instance.Unsubscribe(slot.Key);
@@ -288,6 +330,7 @@ namespace Assets.Scripts.Areas.Shared.UI
             public Transform Root;
             public RawImage Image;
             public TextMeshProUGUI Count;
+            public TextMeshProUGUI Shortcut;
             public GameObject Preview;
             public TextMeshProUGUI Title;
             public TextMeshProUGUI Description;

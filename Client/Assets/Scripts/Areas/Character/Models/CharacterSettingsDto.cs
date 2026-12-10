@@ -8,5 +8,6 @@ namespace Assets.Scripts.Areas.Character.Models
         public int CharacterId { get; set; }
         public LanguageEnum Language { get; set; }
         public InventoryItemEnum[] ActionBars { get; set; }
+        public GameplayPreferences GameplayPreferences { get; set; }
     }
 }

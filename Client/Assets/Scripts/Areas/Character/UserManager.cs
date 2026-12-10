@@ -34,9 +34,17 @@ namespace Assets.Scripts.Areas.Character
 
         public LanguageEnum Language { get; private set; }
 
+        internal event Action LanguageChanged;
+
         public void SetCharacterLanguage(LanguageEnum language)
         {
+            if (Language == language)
+            {
+                return;
+            }
+
             Language = language;
+            LanguageChanged?.Invoke();
         }
 
         public ulong OwnerClientId { get; set; } // TODO: replace all references
@@ -214,6 +222,7 @@ namespace Assets.Scripts.Areas.Character
 
             Application.Quit(1);
 #else
+            CharacterSettingsManager.Instance.Clear();
             SessionInvalidated?.Invoke(message);
 #endif
         }

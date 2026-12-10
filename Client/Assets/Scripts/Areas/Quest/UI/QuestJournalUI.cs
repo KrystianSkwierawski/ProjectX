@@ -16,7 +16,7 @@ using Assets.Scripts.Areas.Shared.UI;
 using Assets.Scripts.Areas.Trade.UI;
 using TMPro;
 using UnityEngine;
-using UnityEngine.InputSystem;
+using Assets.Scripts.Areas.Character;
 using UnityEngine.UI;
 
 namespace Assets.Scripts.Areas.Quest.UI
@@ -92,22 +92,13 @@ namespace Assets.Scripts.Areas.Quest.UI
                 UpdateLayout(size);
             }
 
-            var keyboard = Keyboard.current;
-
-            if (keyboard == null || InputFocusUI.IsAnyInputFocused)
-            {
-                return;
-            }
-
-            if (keyboard.jKey.wasPressedThisFrame)
+            if (GameplayShortcuts.WasPressed(CharacterSettingsManager.Instance.Preferences.JournalKey))
             {
                 Toggle();
             }
-            else if (keyboard.escapeKey.wasPressedThisFrame && _panel.activeSelf)
-            {
-                Hide();
-            }
         }
+
+        public bool IsOpen => _panel != null && _panel.activeInHierarchy;
 
         public void Toggle()
         {

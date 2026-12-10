@@ -32,6 +32,7 @@ namespace Assets.Scripts.Areas.Professions.Mono
         private GameObject _crafting;
         private CancellationTokenSource _lifetime;
         private int _stationSelection;
+        private bool _isOpeningStation;
         private bool _isHideoutCrafting;
         private bool _isSavingHideoutCraft;
         private int _hideoutCastId;
@@ -46,6 +47,8 @@ namespace Assets.Scripts.Areas.Professions.Mono
         private float _sfxTimer;
         private float _sfxTime;
         public const float StationDistance = 3f;
+
+        public bool IsOpeningStation => _isOpeningStation;
 
         public override void OnNetworkSpawn()
         {
@@ -464,7 +467,7 @@ namespace Assets.Scripts.Areas.Professions.Mono
             var leftCraftingStation = _crafting != null
                 && _crafting.transform.IsFarToTarget(transform.gameObject, StationDistance);
 
-            if (leftCraftingStation || Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+            if (leftCraftingStation)
             {
                 Exit();
             }
@@ -500,7 +503,7 @@ namespace Assets.Scripts.Areas.Professions.Mono
 
             CursorUI.Instance.ShowPointer();
 
-            if (mouse.rightButton.wasPressedThisFrame)
+            if (GameplayShortcuts.WasWorldInteractionPressed())
             {
                 _crafting = hit.transform.gameObject;
 
@@ -529,15 +532,27 @@ namespace Assets.Scripts.Areas.Professions.Mono
                 return;
             }
 
-            var dto = await CraftingRecipeManager.Instance.GetAsync(type);
+            _isOpeningStation = true;
 
-            if (!Alive(lifetime) || selection != _stationSelection || GetComponent<DungeonTravel>().IsTransitioning
-                || _crafting == null || _crafting.transform.IsFarToTarget(transform.gameObject, StationDistance))
+            try
             {
-                return;
-            }
+                var dto = await CraftingRecipeManager.Instance.GetAsync(type);
 
-            CraftingUI.Instance.Show(dto, type);
+                if (!Alive(lifetime) || selection != _stationSelection || GetComponent<DungeonTravel>().IsTransitioning
+                    || _crafting == null || _crafting.transform.IsFarToTarget(transform.gameObject, StationDistance))
+                {
+                    return;
+                }
+
+                CraftingUI.Instance.Show(dto, type);
+            }
+            finally
+            {
+                if (selection == _stationSelection)
+                {
+                    _isOpeningStation = false;
+                }
+            }
         }
 
         private void CheckSfx()
@@ -568,11 +583,12 @@ namespace Assets.Scripts.Areas.Professions.Mono
             }
         }
 
-        private void Exit()
+        public void Exit()
         {
             InterruptCrafting();
             CraftingUI.Instance?.Hide();
             _crafting = null;
+            _isOpeningStation = false;
             _stationSelection++;
         }
     }
