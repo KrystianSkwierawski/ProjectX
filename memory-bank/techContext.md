@@ -19,7 +19,7 @@
 - Production startup synchronization validation (2026-11-17): Release solution build and all 908 tests passed. Host startup tests cover retained player inventory, catalog correction and the skip flag in Production/Development using EF InMemory. Relational synchronization wraps reads, reference checks and writes in a serializable transaction; live SQL Server locking/startup has not been tested.
 - Local HTTPS endpoint is `https://localhost:5001`; Swagger/root `/api` redirect are Development-only.
 - JWT signing material is supplied through .NET User Secrets or external configuration and is never tracked.
-- Current migrations are `20260811172103_Init`, `20260824173652_AddCharacterFriendships`, `20260904191036_AddCharacterInventoryTradeReceipts`, `20260912100007_AddCharacterSettings`, and the model snapshot.
+- Earlier migrations include `20260811172103_Init`, `20260824173652_AddCharacterFriendships`, `20260904191036_AddCharacterInventoryTradeReceipts`, `20260912100007_AddCharacterSettings`, with the full history in `API/src/Infrastructure/Migrations`. Migration `20261208162621_AddGameplayPreferences` adds the `nvarchar(1024)` gameplay preferences JSON column to `CharacterSettings` with an empty-object database default. Deserialization supplies typed defaults for missing fields.
 
 ## Unity Client And Server
 - Camera scroll clamps the follow distance to 20 in the controller and both player prefabs. Physical scrolling remains unverified.

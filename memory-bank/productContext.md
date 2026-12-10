@@ -23,7 +23,8 @@ ChillDuck (repository name: ProjectX) is intended as a relaxed MMORPG with grind
 ## Product Direction And Open Questions
 - Prioritize systems/mechanics over new art. Defer price, recipe, and drop-rate balancing until systems can be exercised together.
 - Do not add a real character selector until the user reintroduces that scope; keep temporary first-character selection isolated.
-- Planned systems include centralized Escape/UI closure, visible quest rewards, Gear Score, Guilds, and an Auction House.
+- QuickAccess previews show the active shortcuts. Escape closes one open window per press in this order: Merchant, Gear, Trade, Inventory, Crafting, Quest, Character, Friends, Journal. Chat, Loot, Damage Meter and Party can remain open when Escape shows the game menu. The menu blocks gameplay input and provides Settings, Log out and Exit game. The QuickAccess cog opens Settings directly. Settings dims the game while allowing movement and camera control. Per-character preferences include Polish or English under Interface, keyboard and mouse shortcuts, movement, camera buttons, ten Action Bar slots, camera sensitivity and vertical inversion, Master, Music, Effects and Quest Narration volume, VSync and the frame rate limit. Desktop resolution and display mode are stored locally.
 - The platform/session/release model and base-stat-versus-gear-stat model remain undecided.
 - Combat behavior beyond current weapon stat selection and ammo bonuses remains open.
+- Planned systems include visible quest rewards, Gear Score, Guilds, and an Auction House.
 - Client and API localization resources provide Polish and English text. Item and quest descriptions use understated everyday humour about work, supplies, meals and breaks, with clear gameplay requirements. Avoid invented named locations, NPCs, institutions and supernatural backstory; the story is not yet defined. Functional UI, errors and help remain direct.
