@@ -941,7 +941,7 @@
           "CharacterSettings"
         ],
         "summary": "Get character settings",
-        "description": "Returns the owned character's language and ten action bar bindings in key order 1 through 0.",
+        "description": "Returns an owned character's language, ten action bar bindings in key order 1 through 0, and gameplay preferences.",
         "operationId": "GetCharacterSettings",
         "parameters": [
           {
@@ -994,7 +994,7 @@
           "CharacterSettings"
         ],
         "summary": "Update character settings",
-        "description": "Saves language and exactly ten usable item bindings for an owned character. None clears a slot.",
+        "description": "Updates any combination of language, gameplay preferences, and ten action bar item bindings for an owned character. Omitted settings are preserved. None clears an item slot.",
         "operationId": "UpdateCharacterSettings",
         "requestBody": {
           "x-name": "command",
@@ -3080,6 +3080,96 @@
             "items": {
               "$ref": "#/components/schemas/InventoryItemEnum"
             }
+          },
+          "gameplayPreferences": {
+            "$ref": "#/components/schemas/GameplayPreferences"
+          }
+        }
+      },
+      "GameplayPreferences": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "autoRunKey": {
+            "type": "string"
+          },
+          "inventoryKey": {
+            "type": "string"
+          },
+          "characterKey": {
+            "type": "string"
+          },
+          "journalKey": {
+            "type": "string"
+          },
+          "friendsKey": {
+            "type": "string"
+          },
+          "damageMeterKey": {
+            "type": "string"
+          },
+          "gearKey": {
+            "type": "string"
+          },
+          "chatKey": {
+            "type": "string"
+          },
+          "moveForwardKey": {
+            "type": "string"
+          },
+          "moveBackwardKey": {
+            "type": "string"
+          },
+          "moveLeftKey": {
+            "type": "string"
+          },
+          "moveRightKey": {
+            "type": "string"
+          },
+          "jumpKey": {
+            "type": "string"
+          },
+          "cameraOrbitKey": {
+            "type": "string"
+          },
+          "cameraRotateKey": {
+            "type": "string"
+          },
+          "actionBarKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mouseSensitivity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "invertMouseY": {
+            "type": "boolean"
+          },
+          "masterVolume": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "musicVolume": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "effectsVolume": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "voiceVolume": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "vSync": {
+            "type": "boolean"
+          },
+          "frameRateLimit": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -3092,13 +3182,27 @@
             "format": "int32"
           },
           "language": {
-            "$ref": "#/components/schemas/LanguageEnum"
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LanguageEnum"
+              }
+            ]
           },
           "actionBars": {
             "type": "array",
+            "nullable": true,
             "items": {
               "$ref": "#/components/schemas/InventoryItemEnum"
             }
+          },
+          "gameplayPreferences": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/GameplayPreferences"
+              }
+            ]
           }
         }
       },

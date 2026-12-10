@@ -15,6 +15,8 @@ public class CharacterSettings : BaseAuditableEntity
 
     public InventoryItemEnum[] ActionBars { get; private set; } = new InventoryItemEnum[ActionBarSlotCount];
 
+    public GameplayPreferences GameplayPreferences { get; private set; } = new();
+
     public static bool IsActionBarItem(InventoryItemEnum type) =>
         type is InventoryItemEnum.Currency or InventoryItemEnum.HealthPotion or InventoryItemEnum.StrengthPotion or InventoryItemEnum.SpeedPotion
         || type is InventoryItemEnum.FishingPotion or InventoryItemEnum.HerbalismPotion or InventoryItemEnum.LumberjackPotion or InventoryItemEnum.MiningPotion
@@ -23,18 +25,30 @@ public class CharacterSettings : BaseAuditableEntity
 
     public void Update(LanguageEnum language, IReadOnlyList<InventoryItemEnum> actionBars)
     {
-        if (!Enum.IsDefined(language))
-        {
-            throw new ArgumentOutOfRangeException(nameof(language));
-        }
-
         if (actionBars.Count != ActionBarSlotCount
             || actionBars.Any(x => x != InventoryItemEnum.None && !IsActionBarItem(x)))
         {
             throw new ArgumentException("Action bars require exactly ten empty or usable item slots.", nameof(actionBars));
         }
 
-        Language = language;
+        UpdateLanguage(language);
         ActionBars = actionBars.ToArray();
+    }
+
+    public void UpdateLanguage(LanguageEnum language)
+    {
+        if (!Enum.IsDefined(language))
+        {
+            throw new ArgumentOutOfRangeException(nameof(language));
+        }
+
+        Language = language;
+    }
+
+    public void UpdateGameplayPreferences(GameplayPreferences gameplayPreferences)
+    {
+        gameplayPreferences.Validate();
+
+        GameplayPreferences = gameplayPreferences;
     }
 }

@@ -110,6 +110,35 @@ public class OpenApiContractTests
         Assert.True(properties.TryGetProperty("characterId", out _));
         Assert.True(properties.TryGetProperty("language", out _));
         Assert.Equal("array", properties.GetProperty("actionBars").GetProperty("type").GetString());
+        Assert.Contains("#/components/schemas/GameplayPreferences", properties.GetProperty("gameplayPreferences").GetRawText());
+    }
+
+    [Fact]
+    public void CharacterSettings_ExposesAnOptionalGameplayPreferencesPayload()
+    {
+        using var specification = OpenSpecification();
+
+        var schemas = specification.RootElement.GetProperty("components").GetProperty("schemas");
+        var command = schemas.GetProperty("UpdateCharacterSettingsCommand").GetProperty("properties");
+        var update = command.GetProperty("gameplayPreferences");
+        var preferences = schemas.GetProperty("GameplayPreferences").GetProperty("properties");
+
+        Assert.Contains("#/components/schemas/GameplayPreferences", update.GetRawText());
+        Assert.True(update.GetProperty("nullable").GetBoolean());
+        Assert.True(command.GetProperty("language").GetProperty("nullable").GetBoolean());
+        Assert.True(command.GetProperty("actionBars").GetProperty("nullable").GetBoolean());
+        Assert.Equal("string", preferences.GetProperty("autoRunKey").GetProperty("type").GetString());
+        Assert.Equal("string", preferences.GetProperty("moveForwardKey").GetProperty("type").GetString());
+        Assert.Equal("string", preferences.GetProperty("cameraOrbitKey").GetProperty("type").GetString());
+        Assert.Equal("string", preferences.GetProperty("actionBarKeys").GetProperty("items").GetProperty("type").GetString());
+        Assert.Equal("integer", preferences.GetProperty("mouseSensitivity").GetProperty("type").GetString());
+        Assert.Equal("boolean", preferences.GetProperty("invertMouseY").GetProperty("type").GetString());
+        Assert.Equal("integer", preferences.GetProperty("masterVolume").GetProperty("type").GetString());
+        Assert.Equal("integer", preferences.GetProperty("musicVolume").GetProperty("type").GetString());
+        Assert.Equal("integer", preferences.GetProperty("effectsVolume").GetProperty("type").GetString());
+        Assert.Equal("integer", preferences.GetProperty("voiceVolume").GetProperty("type").GetString());
+        Assert.Equal("boolean", preferences.GetProperty("vSync").GetProperty("type").GetString());
+        Assert.Equal("integer", preferences.GetProperty("frameRateLimit").GetProperty("type").GetString());
     }
 
     private static readonly HashSet<string> HttpMethods =

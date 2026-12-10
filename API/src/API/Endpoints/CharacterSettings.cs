@@ -13,13 +13,13 @@ public class CharacterSettings : EndpointGroupBase
     {
         groupBuilder.MapGet(GetCharacterSettings)
             .WithSummary("Get character settings")
-            .WithDescription("Returns the owned character's language and ten action bar bindings in key order 1 through 0.")
+            .WithDescription("Returns an owned character's language, ten action bar bindings in key order 1 through 0, and gameplay preferences.")
             .ProducesProblem(StatusCodes.Status404NotFound)
             .RequireAuthorization(AuthorizationPolicies.Client);
 
         groupBuilder.MapPost(UpdateCharacterSettings)
             .WithSummary("Update character settings")
-            .WithDescription("Saves language and exactly ten usable item bindings for an owned character. None clears a slot.")
+            .WithDescription("Updates any combination of language, gameplay preferences, and ten action bar item bindings for an owned character. Omitted settings are preserved. None clears an item slot.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .RequireAuthorization(AuthorizationPolicies.Client);

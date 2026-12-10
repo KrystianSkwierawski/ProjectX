@@ -15,17 +15,20 @@ public class GetCharacterSettingsQueryHandler(IApplicationDbContext context, ICu
     {
         var userId = currentUser.GetId();
 
-        await context.Characters.Where(x => x.Id == request.CharacterId)
+        await context.Characters
+            .Where(x => x.Id == request.CharacterId)
             .Where(x => x.ApplicationUserId == userId)
             .SingleOrNotFoundAsync("character", cancellationToken);
 
-        return await context.CharacterSettings.AsNoTracking()
+        return await context.CharacterSettings
+            .AsNoTracking()
             .Where(x => x.CharacterId == request.CharacterId)
             .Select(x => new CharacterSettingsDto
             {
                 CharacterId = x.CharacterId,
                 Language = x.Language,
-                ActionBars = x.ActionBars
+                ActionBars = x.ActionBars,
+                GameplayPreferences = x.GameplayPreferences
             })
             .SingleOrDefaultAsync(cancellationToken)
             ?? new CharacterSettingsDto

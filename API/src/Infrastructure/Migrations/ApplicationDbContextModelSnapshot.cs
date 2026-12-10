@@ -490,6 +490,13 @@ namespace ProjectX.Infrastructure.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
+                    b.Property<string>("GameplayPreferences")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)")
+                        .HasDefaultValueSql("N'{}'");
+
                     b.Property<byte>("Language")
                         .HasColumnType("tinyint");
 

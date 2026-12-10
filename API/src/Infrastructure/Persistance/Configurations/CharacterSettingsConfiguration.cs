@@ -24,5 +24,12 @@ public class CharacterSettingsConfiguration : IEntityTypeConfiguration<Character
                 (left, right) => left!.SequenceEqual(right!),
                 value => value.Aggregate(0, (hash, item) => HashCode.Combine(hash, item)),
                 value => value.ToArray()));
+
+        builder.Property(x => x.GameplayPreferences)
+            .HasMaxLength(1024)
+            .HasDefaultValueSql("N'{}'")
+            .HasConversion(
+                value => JsonSerializer.Serialize(value, (JsonSerializerOptions?)null),
+                value => JsonSerializer.Deserialize<GameplayPreferences>(value, (JsonSerializerOptions?)null)!);
     }
 }
