@@ -379,10 +379,16 @@
     "GameMenuLogOut": "Log out",
     "GameMenuExitGame": "Exit game",
     "SettingsInterface": "Interface",
-    "SettingsLanguage": "Language",
+    "SettingsLanguage": "Text language",
     "SettingsDisplayMode": "Display mode",
     "SettingsResolution": "Resolution",
     "SettingsWindowed": "Windowed",
     "SettingsBorderlessFullscreen": "Borderless fullscreen",
-    "SettingsExclusiveFullscreen": "Exclusive fullscreen"
+    "SettingsExclusiveFullscreen": "Exclusive fullscreen",
+    "SettingsNarrationLanguage": "Narration language",
+    "SettingsTextScale": "Text scale",
+    "SettingsTextScaleSmall": "Small 90%",
+    "SettingsTextScaleMedium": "Medium 100%",
+    "SettingsTextScaleLarge": "Large 120%",
+    "SettingsDisplayEditorHint": "In the Editor, choose a resolution in the Game view. Display mode and game resolution can be set in the standalone player."
 }

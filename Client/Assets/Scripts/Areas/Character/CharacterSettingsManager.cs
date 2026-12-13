@@ -17,13 +17,16 @@ namespace Assets.Scripts.Areas.Character
         public const int SlotCount = 10;
         private readonly SemaphoreSlim _saveGate = new SemaphoreSlim(1, 1);
         private readonly GameplayPreferences _defaults = new GameplayPreferences();
+        private int _appliedTextScale = 100;
 
         public CharacterSettingsDto Dto { get; private set; }
 
         public GameplayPreferences Preferences => Dto?.GameplayPreferences ?? _defaults;
+        public LanguageEnum NarrationLanguage => Preferences.NarrationLanguage ?? UserManager.Instance.Language;
 
         internal event Action ActionBarBindingsConfirmed;
         internal event Action<int> VoiceVolumeChanged;
+        internal event Action<int> TextScaleChanged;
 
         public async UniTask LoadAsync(int characterId)
         {
@@ -97,7 +100,9 @@ namespace Assets.Scripts.Areas.Character
 
                 if (result?.CharacterId != characterId || result.ActionBars?.Length != SlotCount
                     || language.HasValue && result.Language != language.Value
-                    || preferences != null && result.GameplayPreferences == null)
+                    || preferences != null && (result.GameplayPreferences == null
+                        || result.GameplayPreferences.NarrationLanguage != preferences.NarrationLanguage
+                        || result.GameplayPreferences.TextScalePercent != preferences.TextScalePercent))
                 {
                     throw new InvalidOperationException("Invalid character settings save response.");
                 }
@@ -150,6 +155,12 @@ namespace Assets.Scripts.Areas.Character
             AudioListener.volume = settings.MasterVolume / 100f;
             AudioManager.Instance?.ApplyMusicVolume(settings.MusicVolume);
             VoiceVolumeChanged?.Invoke(settings.VoiceVolume);
+            if (_appliedTextScale != settings.TextScalePercent)
+            {
+                _appliedTextScale = settings.TextScalePercent;
+                TextScaleChanged?.Invoke(_appliedTextScale);
+            }
+
             QualitySettings.vSyncCount = settings.VSync ? 1 : 0;
             Application.targetFrameRate = settings.FrameRateLimit == 0 ? -1 : settings.FrameRateLimit;
         }

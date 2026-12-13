@@ -119,7 +119,7 @@ namespace Assets.Scripts.Areas.Shared.UI
 
                 var width = character.xAdvance - character.origin;
                 var height = character.ascender - character.descender;
-                var size = Mathf.Max(1f, width - 2f * IconPadding);
+                var size = Mathf.Max(1f, width - 2f * IconPadding * _mesh.fontSize / _fontKey.Item2);
                 var center = new Vector2(character.origin + width * 0.5f, character.descender + height * 0.5f);
 
                 _placements.Add((type, center, size));

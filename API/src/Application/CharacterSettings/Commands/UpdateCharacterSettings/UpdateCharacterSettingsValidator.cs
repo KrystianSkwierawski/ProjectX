@@ -48,6 +48,13 @@ public class UpdateCharacterSettingsValidator : AbstractValidator<UpdateCharacte
             preferences.RuleFor(x => x!.FrameRateLimit)
                 .Must(GameplayPreferences.IsValidFrameRateLimit)
                 .WithMessage("Frame rate limit must be 0, 30, 60, 120 or 144.");
+
+            preferences.RuleFor(x => x!.NarrationLanguage)
+                .IsInEnum();
+
+            preferences.RuleFor(x => x!.TextScalePercent)
+                .Must(GameplayPreferences.IsValidTextScale)
+                .WithMessage("Text scale must be 90, 100 or 120 percent.");
         });
     }
 }

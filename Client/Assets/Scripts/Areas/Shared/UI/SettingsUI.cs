@@ -29,7 +29,7 @@ namespace Assets.Scripts.Areas.Shared.UI
         private readonly List<Action> _refresh = new List<Action>();
         private GameplayPreferences _draft;
         private LanguageEnum _language;
-#if UNITY_STANDALONE && (!UNITY_SERVER || UNITY_EDITOR)
+#if UNITY_STANDALONE && !UNITY_SERVER && !UNITY_EDITOR
         private FullScreenMode _displayMode;
         private Vector2Int _resolution;
         private Vector2Int[] _resolutions;
@@ -130,7 +130,9 @@ namespace Assets.Scripts.Areas.Shared.UI
 
             _draft = CharacterSettingsManager.Instance.Preferences.Copy();
             _language = UserManager.Instance.Language;
-#if UNITY_STANDALONE && (!UNITY_SERVER || UNITY_EDITOR)
+            _draft.NarrationLanguage ??= _language;
+
+#if UNITY_STANDALONE && !UNITY_SERVER && !UNITY_EDITOR
             SetDisplayMode(Screen.fullScreenMode, DesktopDisplaySettings.CurrentSize);
             _displayChanged = false;
 #endif
@@ -247,13 +249,26 @@ namespace Assets.Scripts.Areas.Shared.UI
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
             Section(TranslateKeyEnum.SettingsInterface, first: true);
-            Choice(TranslateKeyEnum.SettingsLanguage, () => _language == LanguageEnum.pl ? "Polski" : "English", () =>
+            Choice(TranslateKeyEnum.SettingsLanguage, () => LanguageLabel(_language), () =>
             {
                 _language = _language == LanguageEnum.pl ? LanguageEnum.en : LanguageEnum.pl;
             });
+            Choice(TranslateKeyEnum.SettingsNarrationLanguage, () => LanguageLabel(_draft.NarrationLanguage), () =>
+            {
+                _draft.NarrationLanguage = _draft.NarrationLanguage == LanguageEnum.pl ? LanguageEnum.en : LanguageEnum.pl;
+            });
+            Choice(TranslateKeyEnum.SettingsTextScale, TextScaleLabel, () =>
+            {
+                _draft.TextScalePercent = _draft.TextScalePercent switch { 90 => 100, 100 => 120, _ => 90 };
+            });
 
             Section(TranslateKeyEnum.SettingsGraphics);
-#if UNITY_STANDALONE && (!UNITY_SERVER || UNITY_EDITOR)
+#if UNITY_EDITOR
+            var displayHint = CreateText(_content, null, 16, TextAlignmentOptions.Left);
+            displayHint.enableAutoSizing = false;
+            displayHint.textWrappingMode = TextWrappingModes.Normal;
+            _refresh.Add(() => displayHint.text = Text(TranslateKeyEnum.SettingsDisplayEditorHint));
+#elif UNITY_STANDALONE && !UNITY_SERVER
             Choice(TranslateKeyEnum.SettingsDisplayMode, DisplayModeLabel, NextDisplayMode);
             Stepper(TranslateKeyEnum.SettingsResolution, () => $"{_resolution.x} × {_resolution.y}", StepResolution);
 #endif
@@ -318,7 +333,9 @@ namespace Assets.Scripts.Areas.Shared.UI
             {
                 _draft = new GameplayPreferences();
                 _language = UserManager.Instance.Language;
-#if UNITY_STANDALONE && (!UNITY_SERVER || UNITY_EDITOR)
+                _draft.NarrationLanguage = _language;
+
+#if UNITY_STANDALONE && !UNITY_SERVER && !UNITY_EDITOR
                 SetDisplayMode(FullScreenMode.FullScreenWindow, DesktopDisplaySettings.DesktopSize);
                 _displayChanged = true;
 #endif
@@ -359,7 +376,7 @@ namespace Assets.Scripts.Areas.Shared.UI
 
                 if (saved)
                 {
-#if UNITY_STANDALONE && (!UNITY_SERVER || UNITY_EDITOR)
+#if UNITY_STANDALONE && !UNITY_SERVER && !UNITY_EDITOR
                     if (_displayChanged && (_resolution != DesktopDisplaySettings.CurrentSize || _displayMode != Screen.fullScreenMode))
                     {
                         DesktopDisplaySettings.Save(_resolution, _displayMode);
@@ -384,6 +401,15 @@ namespace Assets.Scripts.Areas.Shared.UI
                 Debug.LogWarning($"[SettingsUI] Save failed: {exception.Message}", this);
             }
         }
+
+        private static string LanguageLabel(LanguageEnum? language) => language == LanguageEnum.pl ? "Polski" : "English";
+
+        private string TextScaleLabel() => Text(_draft.TextScalePercent switch
+        {
+            90 => TranslateKeyEnum.SettingsTextScaleSmall,
+            120 => TranslateKeyEnum.SettingsTextScaleLarge,
+            _ => TranslateKeyEnum.SettingsTextScaleMedium
+        });
 
         private void Section(TranslateKeyEnum key, bool first = false)
         {
@@ -471,7 +497,7 @@ namespace Assets.Scripts.Areas.Shared.UI
             _refresh.Add(() => SetButtonText(button, get()));
         }
 
-#if UNITY_STANDALONE && (!UNITY_SERVER || UNITY_EDITOR)
+#if UNITY_STANDALONE && !UNITY_SERVER && !UNITY_EDITOR
         private void SetDisplayMode(FullScreenMode mode, Vector2Int preferredSize)
         {
             var modes = DesktopDisplaySettings.Modes;

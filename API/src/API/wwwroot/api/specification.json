@@ -3170,6 +3170,18 @@
           "frameRateLimit": {
             "type": "integer",
             "format": "int32"
+          },
+          "narrationLanguage": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LanguageEnum"
+              }
+            ]
+          },
+          "textScalePercent": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

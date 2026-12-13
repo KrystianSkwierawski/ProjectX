@@ -133,11 +133,12 @@ namespace Assets.Scripts.Areas.Inventory.UI
             _title.text = TranslateManager.Instance.GetByKey($"{item.Type}Title");
             _description.text = InventoryUI.Instance.PrepareDescription(item, equipped);
             _lastDescription = _description.text;
+            var available = Mathf.Max(1f, canvasSize.x - 24f);
 
             if (equipped == InventoryItemEnum.None)
             {
                 _equippedPanel?.gameObject.SetActive(false);
-                _rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, _originalWidth);
+                _rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, Mathf.Min(_originalWidth, available));
                 _hover?.ClampPreviewToCanvas();
 
                 return;
@@ -148,7 +149,6 @@ namespace Assets.Scripts.Areas.Inventory.UI
             _equippedTitle.text = $"<color=#E8C779>{label}</color>\n{TranslateManager.Instance.GetByKey($"{equipped}Title")}";
             _equippedDescription.text = InventoryUI.Instance.PrepareDescription(new InventoryItemDto { Type = equipped, Count = 1 });
 
-            var available = canvas.rect.width - 24f;
             var width = Mathf.Min(260f, available);
             var stacked = available < width * 2f + 12f;
 
@@ -197,6 +197,24 @@ namespace Assets.Scripts.Areas.Inventory.UI
             _equippedDescription = Instantiate(_description, _equippedPanel);
             _equippedTitle.raycastTarget = false;
             _equippedDescription.raycastTarget = false;
+        }
+
+        internal void RefreshTextScale()
+        {
+            if (_equippedPanel == null)
+            {
+                return;
+            }
+
+            _equippedTitle.fontSize = _title.fontSize;
+            _equippedDescription.fontSize = _description.fontSize;
+            _equippedTitle.fontSizeMin = _title.fontSizeMin;
+            _equippedTitle.fontSizeMax = _title.fontSizeMax;
+            _equippedDescription.fontSizeMin = _description.fontSizeMin;
+            _equippedDescription.fontSizeMax = _description.fontSizeMax;
+            _equippedTitle.textWrappingMode = TextWrappingModes.Normal;
+            _equippedDescription.textWrappingMode = TextWrappingModes.Normal;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_equippedPanel);
         }
     }
 }

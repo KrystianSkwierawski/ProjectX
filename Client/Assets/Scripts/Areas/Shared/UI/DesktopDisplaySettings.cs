@@ -13,7 +13,7 @@ namespace Assets.Scripts.Areas.Shared.UI
         private static readonly FullScreenMode[] WindowsModes = { FullScreenMode.Windowed, FullScreenMode.FullScreenWindow, FullScreenMode.ExclusiveFullScreen };
 
         internal static FullScreenMode[] Modes =>
-            (Application.platform == RuntimePlatform.WindowsPlayer || Application.platform == RuntimePlatform.WindowsEditor)
+            Application.platform == RuntimePlatform.WindowsPlayer
             && Screen.resolutions.Length > 0 ? WindowsModes : WindowModes;
 
         internal static Vector2Int CurrentSize => new Vector2Int(Screen.width, Screen.height);

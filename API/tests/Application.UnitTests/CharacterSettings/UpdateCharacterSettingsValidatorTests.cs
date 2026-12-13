@@ -81,6 +81,27 @@ public class UpdateCharacterSettingsValidatorTests
     }
 
     [Theory]
+    [InlineData(null, 100, true)]
+    [InlineData(LanguageEnum.pl, 90, true)]
+    [InlineData(LanguageEnum.en, 120, true)]
+    [InlineData((LanguageEnum)99, 100, false)]
+    [InlineData(LanguageEnum.pl, 110, false)]
+    public void ValidatesNarrationLanguageAndTextScale(LanguageEnum? narrationLanguage, int textScalePercent, bool expectedResult)
+    {
+        var validator = new UpdateCharacterSettingsValidator();
+        var preferences = new GameplayPreferences
+        {
+            NarrationLanguage = narrationLanguage,
+            TextScalePercent = textScalePercent
+        };
+        var command = new UpdateCharacterSettingsCommand(42, GameplayPreferences: preferences);
+
+        var result = validator.Validate(command);
+
+        Assert.Equal(expectedResult, result.IsValid);
+    }
+
+    [Theory]
     [InlineData(0)]
     [InlineData(9)]
     [InlineData(11)]

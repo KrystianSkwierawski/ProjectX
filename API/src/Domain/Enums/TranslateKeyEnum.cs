@@ -364,4 +364,10 @@ public enum TranslateKeyEnum
     SettingsWindowed,
     SettingsBorderlessFullscreen,
     SettingsExclusiveFullscreen,
+    SettingsNarrationLanguage,
+    SettingsTextScale,
+    SettingsTextScaleSmall,
+    SettingsTextScaleMedium,
+    SettingsTextScaleLarge,
+    SettingsDisplayEditorHint,
 }

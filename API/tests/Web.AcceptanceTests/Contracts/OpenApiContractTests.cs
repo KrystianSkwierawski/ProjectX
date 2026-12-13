@@ -139,6 +139,12 @@ public class OpenApiContractTests
         Assert.Equal("integer", preferences.GetProperty("voiceVolume").GetProperty("type").GetString());
         Assert.Equal("boolean", preferences.GetProperty("vSync").GetProperty("type").GetString());
         Assert.Equal("integer", preferences.GetProperty("frameRateLimit").GetProperty("type").GetString());
+
+        var narrationLanguage = preferences.GetProperty("narrationLanguage");
+
+        Assert.True(narrationLanguage.GetProperty("nullable").GetBoolean());
+        Assert.Contains("#/components/schemas/LanguageEnum", narrationLanguage.GetRawText());
+        Assert.Equal("integer", preferences.GetProperty("textScalePercent").GetProperty("type").GetString());
     }
 
     private static readonly HashSet<string> HttpMethods =

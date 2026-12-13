@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Assets.Scripts.Areas.Character;
 using Assets.Scripts.Areas.Inventory.Enums;
 using Assets.Scripts.Areas.Inventory.UI;
 using Assets.Scripts.Areas.Shared.Mono;
@@ -42,6 +43,8 @@ namespace Assets.Scripts.Areas.Shared.UI
 
         private ObjectPool<LogPoolObject> _pool;
         private Queue<LogPoolObject> _queue = new Queue<LogPoolObject>();
+        private float _inputFontSize;
+        private float _placeholderFontSize;
 
 
         private void Start()
@@ -50,6 +53,8 @@ namespace Assets.Scripts.Areas.Shared.UI
             Container = Canvas.transform.Find("Container").gameObject;
             Container.transform.Find("Close").GetComponent<Button>().onClick.AddListener(Toggle);
             InputField = Container.transform.Find("InputField").GetComponent<ChatInputField>();
+            _inputFontSize = InputField.textComponent.fontSize;
+            _placeholderFontSize = (InputField.placeholder as TMP_Text)?.fontSize ?? _inputFontSize;
             BindItemText((TextMeshProUGUI)InputField.textComponent, linkSource: false);
             Chat = Container.transform.Find("Chat").gameObject;
             ChatContent = Chat.transform.Find("Viewport/Content").gameObject;
@@ -86,6 +91,8 @@ namespace Assets.Scripts.Areas.Shared.UI
 
                     mesh.fontSize = 16;
                     BindItemText(mesh, linkSource: true);
+                    mesh.fontSize = 16 * CharacterSettingsManager.Instance.Preferences.TextScalePercent / 100f;
+                    mesh.textWrappingMode = TextWrappingModes.Normal;
                     mesh.alignment = TextAlignmentOptions.TopLeft;
 
                     return new LogPoolObject
@@ -99,6 +106,7 @@ namespace Assets.Scripts.Areas.Shared.UI
                     obj.GameObject.transform.SetParent(ChatContent.transform, false);
                     obj.GameObject.SetActive(true);
                     obj.GameObject.transform.SetAsLastSibling();
+                    obj.Mesh.fontSize = 16 * CharacterSettingsManager.Instance.Preferences.TextScalePercent / 100f;
                 },
                 actionOnRelease: obj =>
                 {
@@ -108,7 +116,33 @@ namespace Assets.Scripts.Areas.Shared.UI
                 }
             );
 
+            CharacterSettingsManager.Instance.TextScaleChanged += ApplyTextScale;
+            ApplyTextScale(CharacterSettingsManager.Instance.Preferences.TextScalePercent);
             Add("Welcome to the chat!");
+        }
+
+        private void ApplyTextScale(int percent)
+        {
+            var scale = percent / 100f;
+            InputField.textComponent.fontSize = _inputFontSize * scale;
+
+            if (InputField.placeholder is TMP_Text placeholder)
+            {
+                placeholder.fontSize = _placeholderFontSize * scale;
+            }
+
+            foreach (var entry in _queue)
+            {
+                entry.Mesh.fontSize = 16 * scale;
+            }
+
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_chatContentRect);
+        }
+
+        protected override void OnDestroy()
+        {
+            CharacterSettingsManager.Instance.TextScaleChanged -= ApplyTextScale;
+            base.OnDestroy();
         }
 
         private static void BindItemText(TextMeshProUGUI mesh, bool linkSource)

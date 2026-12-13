@@ -58,7 +58,9 @@ public class CharacterSettingsTests
             EffectsVolume = 60,
             VoiceVolume = 80,
             VSync = true,
-            FrameRateLimit = 120
+            FrameRateLimit = 120,
+            NarrationLanguage = LanguageEnum.pl,
+            TextScalePercent = 120
         };
 
         var created = await write.Handle(new(42, GameplayPreferences: preferences), CancellationToken.None);
@@ -178,15 +180,22 @@ public class CharacterSettingsTests
         var preferences = legacyPreferences with
         {
             ActionBarKeys = defaults.ActionBarKeys.SetItem(0, "MouseMiddle"),
-            MusicVolume = 42
+            MusicVolume = 42,
+            NarrationLanguage = LanguageEnum.en,
+            TextScalePercent = 90
         };
 
         var migrated = converter.ConvertFromProvider("{}");
-        var legacy = converter.ConvertFromProvider("""{"AutoRunKey":"F8","MasterVolume":67}""");
-        var restored = converter.ConvertFromProvider(converter.ConvertToProvider(preferences));
+        var legacy = Assert.IsType<GameplayPreferences>(
+            converter.ConvertFromProvider("""{"AutoRunKey":"F8","MasterVolume":67}"""));
+        var serialized = Assert.IsType<string>(converter.ConvertToProvider(preferences));
+        var restored = converter.ConvertFromProvider(serialized);
 
         Assert.Equivalent(defaults, migrated, strict: true);
         Assert.Equivalent(legacyPreferences, legacy, strict: true);
+        Assert.Null(legacy.NarrationLanguage);
+        Assert.Equal(100, legacy.TextScalePercent);
+        Assert.InRange(serialized.Length, 1, property.GetMaxLength()!.Value);
         Assert.Equivalent(preferences, restored, strict: true);
     }
 

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using ProjectX.Domain.Enums;
 
 namespace ProjectX.Domain.Entities;
 
@@ -44,6 +45,8 @@ public sealed record GameplayPreferences
     public int VoiceVolume { get; init; } = MaximumVolume;
     public bool VSync { get; init; }
     public int FrameRateLimit { get; init; }
+    public LanguageEnum? NarrationLanguage { get; init; }
+    public int TextScalePercent { get; init; } = 100;
 
     public bool HasValidShortcuts()
     {
@@ -65,6 +68,8 @@ public sealed record GameplayPreferences
 
     public static bool IsValidFrameRateLimit(int limit) => limit is 0 or 30 or 60 or 120 or 144;
 
+    public static bool IsValidTextScale(int percent) => percent is 90 or 100 or 120;
+
     public void Validate()
     {
         if (!HasValidShortcuts())
@@ -82,6 +87,16 @@ public sealed record GameplayPreferences
         if (!IsValidFrameRateLimit(FrameRateLimit))
         {
             throw new ArgumentOutOfRangeException(nameof(FrameRateLimit));
+        }
+
+        if (NarrationLanguage is { } narrationLanguage && !Enum.IsDefined(narrationLanguage))
+        {
+            throw new ArgumentOutOfRangeException(nameof(NarrationLanguage));
+        }
+
+        if (!IsValidTextScale(TextScalePercent))
+        {
+            throw new ArgumentOutOfRangeException(nameof(TextScalePercent));
         }
     }
 

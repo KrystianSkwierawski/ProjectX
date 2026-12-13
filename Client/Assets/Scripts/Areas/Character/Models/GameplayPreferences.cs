@@ -1,3 +1,5 @@
+using Assets.Scripts.Areas.Shared.Enums;
+
 namespace Assets.Scripts.Areas.Character.Models
 {
     public sealed class GameplayPreferences
@@ -26,6 +28,8 @@ namespace Assets.Scripts.Areas.Character.Models
         public int MusicVolume { get; set; } = 100;
         public int EffectsVolume { get; set; } = 100;
         public int VoiceVolume { get; set; } = 100;
+        public LanguageEnum? NarrationLanguage { get; set; }
+        public int TextScalePercent { get; set; } = 100;
         public bool VSync { get; set; }
         public int FrameRateLimit { get; set; }
 

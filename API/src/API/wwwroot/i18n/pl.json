@@ -379,10 +379,16 @@
     "GameMenuLogOut": "Wyloguj",
     "GameMenuExitGame": "Zakończ grę",
     "SettingsInterface": "Interfejs",
-    "SettingsLanguage": "Język",
+    "SettingsLanguage": "Język tekstów",
     "SettingsDisplayMode": "Tryb wyświetlania",
     "SettingsResolution": "Rozdzielczość",
     "SettingsWindowed": "W oknie",
     "SettingsBorderlessFullscreen": "Pełny ekran bez ramek",
-    "SettingsExclusiveFullscreen": "Wyłączny pełny ekran"
+    "SettingsExclusiveFullscreen": "Wyłączny pełny ekran",
+    "SettingsNarrationLanguage": "Język narracji",
+    "SettingsTextScale": "Skala tekstu",
+    "SettingsTextScaleSmall": "Mały 90%",
+    "SettingsTextScaleMedium": "Średni 100%",
+    "SettingsTextScaleLarge": "Duży 120%",
+    "SettingsDisplayEditorHint": "W Edytorze wybierz rozdzielczość w widoku Game. Tryb wyświetlania i rozdzielczość gry ustawisz w samodzielnej wersji."
 }

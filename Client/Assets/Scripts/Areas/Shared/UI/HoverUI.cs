@@ -2,6 +2,9 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using Assets.Scripts.Areas.Shared.Subscriptions;
+using Assets.Scripts.Areas.Character;
+using Assets.Scripts.Areas.Inventory.UI;
+using TMPro;
 
 namespace Assets.Scripts.Areas.Shared.UI
 {
@@ -18,6 +21,11 @@ namespace Assets.Scripts.Areas.Shared.UI
         private Transform _previewParent;
         private Canvas _previewCanvas;
         private bool _previewOverridesSorting;
+        private TMP_Text[] _previewTexts;
+        private float[] _previewFontSizes;
+        private float[] _previewFontMinimums;
+        private float[] _previewFontMaximums;
+        private float _previewWidth;
 
         internal void UseDirectTooltip()
         {
@@ -44,6 +52,18 @@ namespace Assets.Scripts.Areas.Shared.UI
                 _previewParent = _preview.parent;
                 _previewCanvas = _preview.GetComponent<Canvas>();
                 _previewOverridesSorting = _previewCanvas != null && _previewCanvas.overrideSorting;
+                _previewWidth = _preview.rect.width;
+                _previewTexts = _preview.GetComponentsInChildren<TMP_Text>(true);
+                _previewFontSizes = new float[_previewTexts.Length];
+                _previewFontMinimums = new float[_previewTexts.Length];
+                _previewFontMaximums = new float[_previewTexts.Length];
+
+                for (var i = 0; i < _previewTexts.Length; i++)
+                {
+                    _previewFontSizes[i] = _previewTexts[i].fontSize;
+                    _previewFontMinimums[i] = _previewTexts[i].fontSizeMin;
+                    _previewFontMaximums[i] = _previewTexts[i].fontSizeMax;
+                }
             }
         }
 
@@ -67,6 +87,7 @@ namespace Assets.Scripts.Areas.Shared.UI
                 OnPointerEnterSubscription.Instance.Invoke(_key, new OnPointerEnterEvent());
             }
 
+            ApplyPreviewTextScale();
             ClampPreviewToCanvas(resetPosition: true);
 
             if (_useTooltipLayer && _preview != null && _preview.gameObject.activeInHierarchy && TooltipLayerUI.Instance != null)
@@ -135,6 +156,35 @@ namespace Assets.Scripts.Areas.Shared.UI
             {
                 _previewCanvas.overrideSorting = _previewOverridesSorting;
             }
+        }
+
+        private void ApplyPreviewTextScale()
+        {
+            if (_preview == null || _previewTexts == null)
+            {
+                return;
+            }
+
+            var scale = CharacterSettingsManager.Instance.Preferences.TextScalePercent / 100f;
+            var canvas = _preview.GetComponentInParent<Canvas>()?.rootCanvas;
+            var comparison = _preview.GetComponent<ItemComparisonUI>();
+
+            if (comparison == null && canvas != null && canvas.transform is RectTransform canvasRect)
+            {
+                var width = Mathf.Min(_previewWidth, Mathf.Max(1f, canvasRect.rect.width - 2 * _previewMargin));
+                _preview.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+            }
+
+            for (var i = 0; i < _previewTexts.Length; i++)
+            {
+                var text = _previewTexts[i];
+                text.fontSize = _previewFontSizes[i] * scale;
+                text.fontSizeMin = _previewFontMinimums[i] * scale;
+                text.fontSizeMax = _previewFontMaximums[i] * scale;
+                text.textWrappingMode = TextWrappingModes.Normal;
+            }
+
+            comparison?.RefreshTextScale();
         }
 
         public void ClampPreviewToCanvas(bool resetPosition = false)

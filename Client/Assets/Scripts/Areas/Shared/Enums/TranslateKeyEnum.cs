@@ -465,5 +465,11 @@ namespace Assets.Scripts.Areas.Shared.Enums
         SettingsWindowed,
         SettingsBorderlessFullscreen,
         SettingsExclusiveFullscreen,
+        SettingsNarrationLanguage,
+        SettingsTextScale,
+        SettingsTextScaleSmall,
+        SettingsTextScaleMedium,
+        SettingsTextScaleLarge,
+        SettingsDisplayEditorHint,
     }
 }

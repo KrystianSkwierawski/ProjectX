@@ -362,6 +362,24 @@ namespace ProjectX.Editor
             ui.Hide();
             Require(voicePanel.gameObject.activeSelf && !ui.Quest.activeSelf, "The narration panel is independent of the quest dialog");
 
+            var untimedQuest = new QuestDto
+            {
+                Id = npc.Quest.Id,
+                Title = npc.Quest.Title,
+                Description = "First line.\nSecond line.\nThird line.\nFourth line.\nFifth line.\nLast line."
+            };
+
+            Invoke(voice, "Clear");
+            Invoke(voice, "Enqueue", untimedQuest, false);
+            voiceText.ForceMeshUpdate();
+
+            Require(voiceSource.clip != null && voiceText.text == untimedQuest.Description
+                && voiceText.overflowMode == TextOverflowModes.Page && voiceText.pageToDisplay == 1
+                && voiceText.textInfo.pageCount > 1,
+                "Narration displays the full untimed quest description in page mode");
+
+            Invoke(voice, "Clear");
+
             Debug.Log("QUEST_DETAILS_VALIDATED: collect counts, rewards, button states, PL/EN voice clips, landscape and portrait layouts.");
         }
 

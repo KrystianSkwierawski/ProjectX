@@ -15,7 +15,7 @@ namespace Assets.Scripts.Areas.Quest.UI
 {
     public sealed class QuestVoiceUI : MonoBehaviour
     {
-        private readonly Queue<(QuestEnum QuestId, LanguageEnum Language, bool TurnIn, string Title, string Text)> _pending = new();
+        private readonly Queue<(QuestEnum QuestId, LanguageEnum TextLanguage, bool TurnIn, string Title, string Text)> _pending = new();
         private readonly List<(RectTransform Rect, Canvas Canvas)> _hudPanels = new();
         private readonly Vector3[] _corners = new Vector3[4];
         private AudioSource _source;
@@ -25,10 +25,12 @@ namespace Assets.Scripts.Areas.Quest.UI
         private RectTransform _castBar;
         private TMP_Text _title;
         private TMP_Text _description;
+        private TextOverflowModes _descriptionOverflowMode;
         private TMP_Text _pauseLabel;
         private Vector2 _panelSize;
         private Vector2 _panelInset;
         private SubtitleTiming _timing;
+        private double _subtitleSampleCount;
         private int _pageIndex;
         private bool _paused;
 
@@ -42,6 +44,7 @@ namespace Assets.Scripts.Areas.Quest.UI
             _panelInset = panel.anchoredPosition;
             _title = panel.Find("Title").GetComponent<TMP_Text>();
             _description = panel.Find("Description").GetComponent<TMP_Text>();
+            _descriptionOverflowMode = _description.overflowMode;
 
             var pause = panel.Find("Pause").GetComponent<Button>();
             var close = panel.Find("Close").GetComponent<Button>();
@@ -103,7 +106,7 @@ namespace Assets.Scripts.Areas.Quest.UI
             }
 
             _pending.Enqueue((quest.Id, language, turnIn, quest.Title, text));
-            Debug.Log($"[QuestVoiceUI] Queued {quest.Id}, language={language}, turnIn={turnIn}, pending={_pending.Count}.", this);
+            Debug.Log($"[QuestVoiceUI] Queued {quest.Id}, textLanguage={language}, turnIn={turnIn}, pending={_pending.Count}.", this);
 
             if (_source.clip == null)
             {
@@ -163,36 +166,44 @@ namespace Assets.Scripts.Areas.Quest.UI
             {
                 var line = _pending.Dequeue();
                 var stage = line.TurnIn ? "complete" : "offer";
-                var path = $"QuestVoice/{line.Language}/{(short)line.QuestId}-{stage}";
+                var voiceLanguage = CharacterSettingsManager.Instance.NarrationLanguage;
+                var path = $"QuestVoice/{voiceLanguage}/{(short)line.QuestId}-{stage}";
                 var clip = Resources.Load<AudioClip>(path);
 
                 if (clip == null)
                 {
-                    Debug.LogWarning($"[QuestVoiceUI] Missing recording for {line.QuestId}, language={line.Language}, stage={stage}.", this);
+                    Debug.LogWarning($"[QuestVoiceUI] Missing recording at {path}.", this);
 
                     continue;
                 }
 
-                _timing = LoadTiming(path, clip, line.Text);
+                var subtitlePath = $"QuestVoice/{line.TextLanguage}/{(short)line.QuestId}-{stage}";
+                var subtitleClip = line.TextLanguage == voiceLanguage ? clip : Resources.Load<AudioClip>(subtitlePath);
+                _timing = subtitleClip == null ? null : LoadTiming(subtitlePath, subtitleClip, line.Text);
 
                 if (_timing == null)
                 {
-                    Debug.LogWarning($"[QuestVoiceUI] Missing or mismatched subtitle timing for {path}.", this);
-
-                    continue;
+                    Debug.LogWarning($"[QuestVoiceUI] Missing or mismatched subtitle timing for {subtitlePath}. Showing paginated quest text.", this);
+                }
+                else
+                {
+                    // Track the equivalent playback position in the subtitle recording.
+                    _subtitleSampleCount = (double)subtitleClip.samples * _timing.SampleRate / subtitleClip.frequency;
                 }
 
                 _source.clip = clip;
                 _title.text = line.Title;
                 _pageIndex = 0;
-                _description.text = _timing.Pages[0].Text;
+                _description.overflowMode = _timing == null ? TextOverflowModes.Page : _descriptionOverflowMode;
+                _description.pageToDisplay = 1;
+                _description.text = _timing?.Pages[0].Text ?? line.Text;
                 UpdatePauseLabel();
 
                 _panel.gameObject.SetActive(true);
                 RefreshLayout();
 
                 _source.Play();
-                Debug.Log($"[QuestVoiceUI] Playing {line.QuestId}, language={line.Language}, stage={stage}, pending={_pending.Count}.", this);
+                Debug.Log($"[QuestVoiceUI] Playing {line.QuestId}, voiceLanguage={voiceLanguage}, textLanguage={line.TextLanguage}, stage={stage}, pending={_pending.Count}.", this);
 
                 return;
             }
@@ -247,7 +258,23 @@ namespace Assets.Scripts.Areas.Quest.UI
 
         private void UpdatePage()
         {
-            var sample = (long)_source.timeSamples * _timing.SampleRate / _source.clip.frequency;
+            var playbackSample = _source.timeSamples;
+            var clipSamples = _source.clip.samples;
+
+            if (_timing == null)
+            {
+                var pageCount = Mathf.Max(1, _description.textInfo.pageCount);
+                var page = 1 + (int)Math.Min(pageCount - 1, (long)playbackSample * pageCount / clipSamples);
+
+                if (_description.pageToDisplay != page)
+                {
+                    _description.pageToDisplay = page;
+                }
+
+                return;
+            }
+
+            var sample = playbackSample * _subtitleSampleCount / clipSamples;
             var pageIndex = _timing.Pages.Length - 1;
 
             while (_timing.Pages[pageIndex].StartSample > sample)
