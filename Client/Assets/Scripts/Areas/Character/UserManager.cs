@@ -49,7 +49,7 @@ namespace Assets.Scripts.Areas.Character
 
         public ulong OwnerClientId { get; set; } // TODO: replace all references
 
-        public event Action<string> SessionInvalidated;
+        public event Action<string, bool> SessionInvalidated;
 
         public async UniTask LoadCharactersAsync()
         {
@@ -204,7 +204,7 @@ namespace Assets.Scripts.Areas.Character
             }
         }
 
-        public void InvalidateSession(string message = "Your session could not be refreshed. Please sign in again.")
+        public void InvalidateSession(string message = "Your session could not be refreshed. Please sign in again.", bool quit = false)
         {
             _sessionRefreshCancellation?.Cancel();
 
@@ -223,7 +223,7 @@ namespace Assets.Scripts.Areas.Character
             Application.Quit(1);
 #else
             CharacterSettingsManager.Instance.Clear();
-            SessionInvalidated?.Invoke(message);
+            SessionInvalidated?.Invoke(message, quit);
 #endif
         }
 

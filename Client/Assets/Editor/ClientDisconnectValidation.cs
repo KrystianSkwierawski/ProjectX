@@ -47,7 +47,7 @@ namespace ProjectX.Editor
                 var monitor = network.gameObject.AddComponent<ClientConnectionMonitor>();
                 var notifications = 0;
                 string message = null;
-                UserManager.Instance.SessionInvalidated += value => { notifications++; message = value; };
+                UserManager.Instance.SessionInvalidated += (value, _) => { notifications++; message = value; };
 
                 SetConnected(network, true);
                 UserManager.Instance.SetCharacterLanguage(LanguageEnum.pl);

@@ -108,8 +108,9 @@ namespace Assets.Scripts.Areas.Shared.UI
             });
             _exitLabel = CreateButton(template, "ExitGame", 2, () =>
             {
-                Debug.Log("[GameMenuUI] Exiting game.");
-                Application.Quit();
+                Hide();
+                Debug.Log("[GameMenuUI] Signing out before exiting game.");
+                UserManager.Instance.InvalidateSession(string.Empty, quit: true);
             });
             _overlay.SetActive(false);
         }

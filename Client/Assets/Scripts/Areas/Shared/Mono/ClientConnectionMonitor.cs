@@ -77,7 +77,7 @@ namespace Assets.Scripts.Areas.Shared.Mono
             UserManager.Instance.InvalidateSession(message);
         }
 
-        private void HandleSessionInvalidated(string message)
+        private void HandleSessionInvalidated(string message, bool quit)
         {
             StopMonitoring();
         }

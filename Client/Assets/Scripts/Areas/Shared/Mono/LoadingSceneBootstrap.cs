@@ -61,12 +61,12 @@ namespace Assets.Scripts.Areas.Shared.Mono
             }
         }
 
-        private void HandleSessionInvalidated(string message)
+        private void HandleSessionInvalidated(string message, bool quit)
         {
-            ReturnToLoginAsync(message).Forget();
+            EndClientSessionAsync(message, quit).Forget();
         }
 
-        private async UniTask ReturnToLoginAsync(string message)
+        private async UniTask EndClientSessionAsync(string message, bool quit)
         {
             if (_isReturningToLogin)
             {
@@ -97,6 +97,17 @@ namespace Assets.Scripts.Areas.Shared.Mono
 
                         await UniTask.WaitUntil(() => networkManager == null,
                             cancellationToken: this.GetCancellationTokenOnDestroy());
+                    }
+
+                    if (quit)
+                    {
+                        Debug.Log("Client session cleared and network shutdown completed. Exiting game.");
+#if UNITY_EDITOR
+                        UnityEditor.EditorApplication.ExitPlaymode();
+#else
+                        Application.Quit();
+#endif
+                        return;
                     }
 
                     Debug.Log("Client network shutdown completed. Unloading authenticated scenes.");
