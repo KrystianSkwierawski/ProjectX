@@ -6,7 +6,6 @@ using Assets.Scripts.Areas.Character.Models;
 using Assets.Scripts.Areas.Character.Mono;
 using Assets.Scripts.Areas.Character.Subscriptions;
 using Assets.Scripts.Areas.Combat;
-using Assets.Scripts.Areas.Inventory.Enums;
 using Assets.Scripts.Areas.Shared.Mono;
 using Cysharp.Threading.Tasks;
 using Unity.Netcode;
@@ -45,7 +44,7 @@ namespace ProjectX.Editor
             ValidatePartyRouting();
             ValidatePlayerHierarchy();
 
-            Debug.Log("DAMAGE_METER_GAMEPLAY_VALIDATED: accumulation, player/weapon grouping, stable sorting, invalid damage, local reset, overkill calculation, current party routing and actual player prefab hierarchy.");
+            Debug.Log("DAMAGE_METER_GAMEPLAY_VALIDATED: character grouping, stable sorting, invalid damage, local reset, overkill calculation, current party routing and actual player prefab hierarchy.");
         }
 
         [MenuItem("ProjectX/Combat/Validate Damage Meter Solo Delivery (Play Mode)")]
@@ -121,7 +120,7 @@ namespace ProjectX.Editor
                 targetNetwork.Spawn();
                 typeof(Health).GetMethod("Start", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(health, null);
 
-                ApplyHit(target, child, network.LocalClientId, InventoryItemEnum.IronSword, 10);
+                ApplyHit(target, child, network.LocalClientId, 10);
                 await UniTask.DelayFrame(2);
 
                 Require(health.Network.Value == 90 && DamageMeterState.TotalDamage == 10,
@@ -130,16 +129,16 @@ namespace ProjectX.Editor
                     && DamageMeterState.Entries[0].Nickname == "Solo probe",
                     "Delivered damage must use the authoritative character identity.");
 
-                ApplyHit(target, child, network.LocalClientId, InventoryItemEnum.IronBow, 20);
-                ApplyHit(target, child, network.LocalClientId, InventoryItemEnum.IronSword, 500);
+                ApplyHit(target, child, network.LocalClientId, 20);
+                ApplyHit(target, child, network.LocalClientId, 500);
                 await UniTask.DelayFrame(2);
 
-                Require(DamageMeterState.TotalDamage == 100 && DamageMeterState.Entries.Count == 2
-                    && DamageMeterState.Entries[0].WeaponType == InventoryItemEnum.IronSword
-                    && DamageMeterState.Entries[0].Damage == 80,
-                    "Health delivery must group weapons and clamp lethal damage to remaining HP.");
+                Require(DamageMeterState.TotalDamage == 100 && DamageMeterState.Entries.Count == 1
+                    && DamageMeterState.Entries[0].CharacterId == 21
+                    && DamageMeterState.Entries[0].Damage == 100,
+                    "Health delivery must combine hits in one character row and clamp lethal damage to remaining HP.");
 
-                ApplyHit(target, child, network.LocalClientId, InventoryItemEnum.IronSword, 10);
+                ApplyHit(target, child, network.LocalClientId, 10);
                 await UniTask.DelayFrame(2);
 
                 Require(DamageMeterState.TotalDamage == 100, "A dead target must not generate further meter records.");
@@ -149,7 +148,7 @@ namespace ProjectX.Editor
 
                 Require(DamageMeterState.TotalDamage == 0, "Owner despawn must clear the delivered meter history.");
 
-                Debug.Log("DAMAGE_METER_SOLO_DELIVERY_VALIDATED: real NGO host, root/child PlayerObject routing, Health accepted hits, owner ClientRpc, authoritative identity, weapon grouping, overkill, dead target rejection and owner despawn reset. API authentication and remote-client transport are outside this probe.");
+                Debug.Log("DAMAGE_METER_SOLO_DELIVERY_VALIDATED: real NGO host, root/child PlayerObject routing, Health accepted hits, owner ClientRpc, authoritative identity, combined damage per character, overkill, dead target rejection and owner despawn reset. API authentication and remote-client transport are outside this probe.");
 
                 network.Shutdown();
                 await UniTask.WaitUntil(() => !network.IsListening).Timeout(TimeSpan.FromSeconds(10));
@@ -164,14 +163,13 @@ namespace ProjectX.Editor
             }
         }
 
-        private static void ApplyHit(GameObject target, GameObject player, ulong clientId, InventoryItemEnum weapon, float damage)
+        private static void ApplyHit(GameObject target, GameObject player, ulong clientId, float damage)
         {
             AttackTargetSubscription.Instance.Invoke(target.GetInstanceID().ToString(), new AttackTargetSubscriptionEvent
             {
                 ClientId = clientId,
                 Player = player,
                 PlayerSessionId = "damage-meter-probe",
-                WeaponType = weapon,
                 Value = damage
             });
         }
@@ -185,24 +183,25 @@ namespace ProjectX.Editor
             try
             {
                 DamageMeterState.Reset();
-                DamageMeterState.Record(21, "First", InventoryItemEnum.IronSword, 10);
-                DamageMeterState.Record(22, "Second", InventoryItemEnum.IronSword, 20);
-                DamageMeterState.Record(21, "Renamed", InventoryItemEnum.IronSword, 10);
-                DamageMeterState.Record(21, "Renamed", InventoryItemEnum.None, 5);
+                DamageMeterState.Record(21, "First", 10);
+                DamageMeterState.Record(22, "Renamed", 20);
+                DamageMeterState.Record(21, "Renamed", 10);
 
-                Require(DamageMeterState.Entries.Count == 3, "Rows must group by character and weapon.");
-                Require(DamageMeterState.TotalDamage == 45, "Total must sum every accepted record.");
+                Require(DamageMeterState.Entries.Count == 2, "Rows must group by character ID even when nicknames match.");
                 Require(DamageMeterState.Entries[0].CharacterId == 21, "Equal totals must preserve first-seen order.");
                 Require(DamageMeterState.Entries[0].Nickname == "Renamed", "Latest authoritative nickname must be shown.");
-                Require(DamageMeterState.Entries[0].Damage == 20, "Repeated hits must accumulate.");
-                Require(changes == 5, "Each mutation must notify listeners once.");
+                Require(DamageMeterState.Entries[0].Damage == 20 && DamageMeterState.Entries[1].Damage == 20,
+                    "Each character must accumulate damage independently.");
 
-                DamageMeterState.Record(22, "Second", InventoryItemEnum.IronSword, 0);
-                DamageMeterState.Record(22, "Second", InventoryItemEnum.IronSword, -1);
-                DamageMeterState.Record(22, "Second", InventoryItemEnum.IronSword, float.NaN);
-                DamageMeterState.Record(22, "Second", InventoryItemEnum.IronSword, float.PositiveInfinity);
-                DamageMeterState.Record(0, "Invalid", InventoryItemEnum.None, 100);
+                DamageMeterState.Record(22, "Renamed", 5);
+                DamageMeterState.Record(22, "Renamed", 0);
+                DamageMeterState.Record(22, "Renamed", -1);
+                DamageMeterState.Record(22, "Renamed", float.NaN);
+                DamageMeterState.Record(22, "Renamed", float.PositiveInfinity);
+                DamageMeterState.Record(0, "Invalid", 100);
 
+                Require(DamageMeterState.Entries[0].CharacterId == 22 && DamageMeterState.Entries[0].Damage == 25,
+                    "A higher character total must move its row to the top.");
                 Require(DamageMeterState.TotalDamage == 45 && changes == 5, "Invalid input must not affect totals or notifications.");
 
                 DamageMeterState.Reset();
@@ -244,7 +243,7 @@ namespace ProjectX.Editor
                 Require(grouped.Count == 2 && Contains(grouped, first) && Contains(grouped, second),
                     "Damage must reach all current party members without reward proximity requirements.");
 
-                DamageMeterState.Record(22, "Former member", InventoryItemEnum.IronSword, 10);
+                DamageMeterState.Record(22, "Former member", 10);
                 party.GetMethod("Leave").Invoke(null, new object[] { second });
 
                 var left = (IReadOnlyList<ulong>)recipients.Invoke(null, new object[] { second });

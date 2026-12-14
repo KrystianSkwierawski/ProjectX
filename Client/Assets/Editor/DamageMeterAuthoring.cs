@@ -100,29 +100,16 @@ namespace ProjectX.Editor
             row.GetComponent<LayoutElement>().preferredHeight = 28;
             var bar = new GameObject("Bar", typeof(RectTransform), typeof(Image));
             bar.transform.SetParent(row.transform, false);
-            Place((RectTransform)bar.transform, Vector2.zero, Vector2.one, new Vector2(33, 1), new Vector2(-1, -1));
+            Place((RectTransform)bar.transform, Vector2.zero, Vector2.one, new Vector2(1, 1), new Vector2(-1, -1));
             bar.GetComponent<Image>().color = ColorUI.Surface;
             var fill = new GameObject("Fill", typeof(RectTransform), typeof(Image));
             fill.transform.SetParent(bar.transform, false);
             Place((RectTransform)fill.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             fill.GetComponent<Image>().color = ColorUI.Accent;
-            var slot = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Inventory/InventorySlot.prefab"));
-            slot.name = "Slot";
-            slot.transform.SetParent(row.transform, false);
-            Place((RectTransform)slot.transform, new Vector2(0, .5f), new Vector2(0, .5f), new Vector2(4, -13), new Vector2(30, 13));
-            foreach (var childName in new[] { "Background", "Outline", "IconBackdrop" })
-            {
-                Place((RectTransform)slot.transform.Find(childName), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            }
 
-            MakeIconSquare(slot.transform);
-            slot.transform.Find("Preview").gameObject.SetActive(false);
-            slot.transform.Find("Text").gameObject.SetActive(false);
-            foreach (var behaviour in slot.GetComponents<MonoBehaviour>()) behaviour.enabled = false;
-            foreach (var graphic in slot.GetComponentsInChildren<Graphic>(true)) graphic.raycastTarget = false;
             var name = Object.Instantiate(title.gameObject, row.transform);
             name.name = "Name";
-            Place((RectTransform)name.transform, Vector2.zero, Vector2.one, new Vector2(38, 2), new Vector2(-135, -2));
+            Place((RectTransform)name.transform, Vector2.zero, Vector2.one, new Vector2(6, 2), new Vector2(-135, -2));
             var nameText = name.GetComponent<TMP_Text>();
             nameText.alignment = TextAlignmentOptions.Left;
             nameText.fontSizeMin = 11;
@@ -209,28 +196,10 @@ namespace ProjectX.Editor
             gearRect.anchoredPosition = sourceRect.anchoredPosition;
             gearRect.sizeDelta = sourceRect.sizeDelta;
 
-            var row = PrefabUtility.LoadPrefabContents(RowPath);
-            MakeIconSquare(row.transform.Find("Slot"));
-            PrefabUtility.SaveAsPrefabAsset(row, RowPath);
-            PrefabUtility.UnloadPrefabContents(row);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
             Debug.Log("DAMAGE_METER_UI_FIXES_AUTHORED");
-        }
-
-        private static void MakeIconSquare(Transform slot)
-        {
-            slot.Find("Outline").gameObject.SetActive(false);
-            slot.Find("IconBackdrop").gameObject.SetActive(false);
-            var background = slot.Find("Background");
-            foreach (var component in background.GetComponents<MonoBehaviour>())
-            {
-                if (component != null && new SerializedObject(component).FindProperty("radius") != null)
-                    component.enabled = false;
-            }
-
-            background.GetComponent<RawImage>().material = null;
         }
 
         public static void Validate()
@@ -247,12 +216,14 @@ namespace ProjectX.Editor
             if (panel == null || ui == null || slot == null || slot.Find("Text").GetComponent<TMP_Text>().text != "\uF080")
                 throw new InvalidOperationException("Damage meter UI references are incomplete.");
 
-            var icon = AssetDatabase.LoadAssetAtPath<GameObject>(RowPath).transform.Find("Slot/Background");
-            foreach (var component in icon.GetComponents<MonoBehaviour>())
-            {
-                if (component != null && new SerializedObject(component).FindProperty("radius") != null && component.enabled)
-                    throw new InvalidOperationException("Damage meter icon rounding is enabled.");
-            }
+            var row = AssetDatabase.LoadAssetAtPath<GameObject>(RowPath);
+
+            if (row.transform.Find("Slot") != null)
+                throw new InvalidOperationException("Damage meter rows must not show a weapon icon.");
+
+            var inventoryUI = Object.FindFirstObjectByType<InventoryUI>();
+            Invoke(inventoryUI, "Awake");
+            Invoke(inventoryUI, "InitTextures");
 
             Invoke(ui, "Start");
             Invoke(chat, "Start");
@@ -292,19 +263,18 @@ namespace ProjectX.Editor
             if (translated == null || new SerializedObject(translated).FindProperty("_key").intValue != (int)TranslateKeyEnum.QuickAccessDamageMeter)
                 throw new InvalidOperationException("Damage meter shortcut tooltip translation is missing.");
 
-            var inventoryUI = Object.FindFirstObjectByType<InventoryUI>();
-            Invoke(inventoryUI, "Awake");
-            Invoke(inventoryUI, "InitTextures");
             DamageMeterState.Reset();
-            DamageMeterState.Record(1, "First", InventoryItemEnum.IronSword, 7500);
-            DamageMeterState.Record(2, "Second", InventoryItemEnum.IronBow, 2500);
+            DamageMeterState.Record(1, "First", 5000);
+            DamageMeterState.Record(2, "Second", 2500);
+            DamageMeterState.Record(1, "First", 2500);
+
             var content = panel.Find("List/Viewport/Content");
             if (content.childCount != 2 || content.GetChild(0).Find("Name").GetComponent<TMP_Text>().text != "First"
                 || !Mathf.Approximately(((RectTransform)content.GetChild(0).Find("Bar/Fill")).anchorMax.x, .75f))
                 throw new InvalidOperationException("Damage meter populated rows are incorrect.");
 
             for (var i = 3; i <= 12; i++)
-                DamageMeterState.Record(i, "Player " + i, InventoryItemEnum.IronSword, 100);
+                DamageMeterState.Record(i, "Player " + i, 100);
             var scroll = panel.Find("List").GetComponent<ScrollRect>();
             Canvas.ForceUpdateCanvases();
             scroll.verticalNormalizedPosition = 0;
@@ -335,8 +305,8 @@ namespace ProjectX.Editor
                 item.transform.localScale = Vector3.one;
             }
 
-            DamageMeterState.Record(1, "First", InventoryItemEnum.IronSword, 7500);
-            DamageMeterState.Record(2, "Second", InventoryItemEnum.IronBow, 2500);
+            DamageMeterState.Record(1, "First", 7500);
+            DamageMeterState.Record(2, "Second", 2500);
             foreach (var size in new[] { new Vector2(1280, 720), new Vector2(720, 1280), new Vector2(360, 800) })
             {
                 camera.orthographicSize = size.y / 2;

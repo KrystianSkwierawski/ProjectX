@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Assets.Scripts.Areas.Inventory.Enums;
 
 namespace Assets.Scripts.Areas.Combat
 {
@@ -9,14 +8,12 @@ namespace Assets.Scripts.Areas.Combat
     {
         public int CharacterId { get; }
         public string Nickname { get; private set; }
-        public InventoryItemEnum WeaponType { get; }
         public double Damage { get; private set; }
 
-        internal DamageMeterEntry(int characterId, string nickname, InventoryItemEnum weaponType)
+        internal DamageMeterEntry(int characterId, string nickname)
         {
             CharacterId = characterId;
             Nickname = nickname;
-            WeaponType = weaponType;
         }
 
         internal void Add(string nickname, float damage)
@@ -45,7 +42,7 @@ namespace Assets.Scripts.Areas.Combat
             Changed?.Invoke();
         }
 
-        public static void Record(int characterId, string nickname, InventoryItemEnum weaponType, float damage)
+        public static void Record(int characterId, string nickname, float damage)
         {
             if (characterId <= 0 || damage <= 0 || float.IsNaN(damage) || float.IsInfinity(damage))
             {
@@ -53,12 +50,12 @@ namespace Assets.Scripts.Areas.Combat
             }
 
             var entry = _entries
-                .Where(x => x.CharacterId == characterId && x.WeaponType == weaponType)
+                .Where(x => x.CharacterId == characterId)
                 .FirstOrDefault();
 
             if (entry == null)
             {
-                entry = new DamageMeterEntry(characterId, nickname, weaponType);
+                entry = new DamageMeterEntry(characterId, nickname);
                 _entries.Add(entry);
             }
 

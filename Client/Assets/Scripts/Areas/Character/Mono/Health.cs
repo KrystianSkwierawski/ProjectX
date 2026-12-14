@@ -39,7 +39,7 @@ namespace Assets.Scripts.Areas.Character.Mono
 
                     if (e.Player.TryGetComponent<Player>(out var attacker))
                     {
-                        attacker.ReportAcceptedDamage(e.WeaponType, effectiveDamage);
+                        attacker.ReportAcceptedDamage(effectiveDamage);
                     }
 
                     var impactPosition = TryGetComponent<Collider>(out var targetCollider)

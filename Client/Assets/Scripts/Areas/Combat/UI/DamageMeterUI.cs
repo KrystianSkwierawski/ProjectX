@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Assets.Scripts.Areas.Inventory.UI;
 using Assets.Scripts.Areas.Shared.Enums;
 using Assets.Scripts.Areas.Shared.Mono;
 using Assets.Scripts.Areas.Shared.UI;
@@ -123,11 +122,7 @@ namespace Assets.Scripts.Areas.Combat.UI
             {
                 var entry = entries[i];
                 var row = _rows[i];
-                var slot = row.transform.Find("Slot");
-                var image = slot.Find("Background").GetComponent<RawImage>();
-                InventoryUI.Instance.Textures.TryGetValue(entry.WeaponType, out var texture);
-                image.texture = texture;
-                image.color = Color.white;
+
                 row.transform.Find("Name").GetComponent<TMP_Text>().text = entry.Nickname;
                 var fraction = DamageMeterState.TotalDamage > 0 ? entry.Damage / DamageMeterState.TotalDamage : 0;
                 row.transform.Find("Value").GetComponent<TMP_Text>().text = $"{entry.Damage:N0} ({fraction:P0})";

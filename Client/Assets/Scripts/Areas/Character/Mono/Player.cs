@@ -46,7 +46,7 @@ namespace Assets.Scripts.Areas.Character.Mono
             }
         }
 
-        public void ReportAcceptedDamage(InventoryItemEnum weaponType, float damage)
+        public void ReportAcceptedDamage(float damage)
         {
             if (!IsServer || !IsSpawned)
             {
@@ -78,7 +78,7 @@ namespace Assets.Scripts.Areas.Character.Mono
                     continue;
                 }
 
-                recipient.RecordDamageClientRpc(attacker.Id, attacker.Name, weaponType, damage,
+                recipient.RecordDamageClientRpc(attacker.Id, attacker.Name, damage,
                     recipientId.ToClientRpcParams());
             }
         }
@@ -91,12 +91,12 @@ namespace Assets.Scripts.Areas.Character.Mono
         }
 
         [ClientRpc]
-        private void RecordDamageClientRpc(int characterId, string nickname, InventoryItemEnum weaponType,
-            float damage, ClientRpcParams rpcParams = default)
+        private void RecordDamageClientRpc(int characterId, string nickname, float damage,
+            ClientRpcParams rpcParams = default)
         {
             if (IsOwner && IsClient && IsSpawned)
             {
-                DamageMeterState.Record(characterId, nickname, weaponType, damage);
+                DamageMeterState.Record(characterId, nickname, damage);
             }
         }
 

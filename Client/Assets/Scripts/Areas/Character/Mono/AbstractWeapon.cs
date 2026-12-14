@@ -1,7 +1,6 @@
 using System;
 ﻿using Assets.Scripts.Areas.Character.Models;
 using Assets.Scripts.Areas.Character.Subscriptions;
-using Assets.Scripts.Areas.Inventory.Enums;
 using Assets.Scripts.Areas.Shared.Enums;
 using Assets.Scripts.Areas.Shared.Extensions;
 using Assets.Scripts.Areas.Shared.Mono;
@@ -56,7 +55,6 @@ namespace Assets.Scripts.Areas.Character.Mono
         }
 
         private string _playerSessionId;
-        private InventoryItemEnum _weaponType;
         private AudioSource _audioSource;
         private VisualEffect _visualEffect;
         private GameObject _target;
@@ -86,13 +84,12 @@ namespace Assets.Scripts.Areas.Character.Mono
             _visualEffect = GetComponent<VisualEffect>();
         }
 
-        public void StartCasting(GameObject target, GameObject caster, string playerSessionId, InventoryItemEnum weaponType)
+        public void StartCasting(GameObject target, GameObject caster, string playerSessionId)
         {
             _caster = caster;
             _target = target;
             _isCasting = true;
             _playerSessionId = playerSessionId;
-            _weaponType = weaponType;
             _hit = false;
             Debug.Log("StartCasting");
             StartCastingClientRpc();
@@ -218,7 +215,6 @@ namespace Assets.Scripts.Areas.Character.Mono
                 var clientId = OwnerClientId;
                 var playerSessionId = _playerSessionId;
                 var baseDamage = BaseDamage;
-                var weaponType = _weaponType;
                 var targetNetwork = target.GetComponent<NetworkObject>();
                 var targetNetworkId = targetNetwork.NetworkObjectId;
 
@@ -240,7 +236,6 @@ namespace Assets.Scripts.Areas.Character.Mono
                     {
                         ClientId = clientId,
                         Value = damage,
-                        WeaponType = weaponType,
                         PlayerSessionId = playerSessionId,
                         Player = caster
                     });
