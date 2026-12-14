@@ -25,7 +25,7 @@ namespace Assets.Scripts.Areas.Character.Models
         public int MouseSensitivity { get; set; } = 100;
         public bool InvertMouseY { get; set; }
         public int MasterVolume { get; set; } = 100;
-        public int MusicVolume { get; set; } = 100;
+        public int MusicVolume { get; set; } = 0;
         public int EffectsVolume { get; set; } = 100;
         public int VoiceVolume { get; set; } = 100;
         public LanguageEnum? NarrationLanguage { get; set; }

@@ -38,6 +38,7 @@ public class CharacterSettingsTests
 
         Assert.Equal(LanguageEnum.pl, defaults.Language);
         Assert.Equal(new InventoryItemEnum[10], defaults.ActionBars);
+        Assert.Equal(0, defaults.GameplayPreferences.MusicVolume);
         Assert.Equivalent(new GameplayPreferences(), defaults.GameplayPreferences, strict: true);
         Assert.Empty(context.CharacterSettings);
 

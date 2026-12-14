@@ -40,7 +40,7 @@ public sealed record GameplayPreferences
     public int MouseSensitivity { get; init; } = 100;
     public bool InvertMouseY { get; init; }
     public int MasterVolume { get; init; } = MaximumVolume;
-    public int MusicVolume { get; init; } = MaximumVolume;
+    public int MusicVolume { get; init; } = 0;
     public int EffectsVolume { get; init; } = MaximumVolume;
     public int VoiceVolume { get; init; } = MaximumVolume;
     public bool VSync { get; init; }
