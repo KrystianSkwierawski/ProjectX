@@ -3,6 +3,8 @@ using System.Text.RegularExpressions;
 using Assets.Scripts.Areas.Shared.Mono;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace Assets.Scripts.Areas.Shared.UI
@@ -45,6 +47,7 @@ namespace Assets.Scripts.Areas.Shared.UI
         private bool _isPasswordVisible;
         private bool _isEmailFocused;
         private bool _isPasswordFocused;
+        private int _lastSubmitFrame = -1;
 
         public event Action<string, string> LoginRequested;
 
@@ -95,8 +98,8 @@ namespace Assets.Scripts.Areas.Shared.UI
             _emailInput.onDeselect.AddListener(HandleEmailDeselected);
             _passwordInput.onSelect.AddListener(HandlePasswordSelected);
             _passwordInput.onDeselect.AddListener(HandlePasswordDeselected);
-            _emailInput.onSubmit.AddListener(HandleEmailSubmitted);
-            _passwordInput.onSubmit.AddListener(HandlePasswordSubmitted);
+            _emailInput.onSubmit.AddListener(HandleInputSubmitted);
+            _passwordInput.onSubmit.AddListener(HandleInputSubmitted);
         }
 
         private void ConfigureView()
@@ -111,6 +114,41 @@ namespace Assets.Scripts.Areas.Shared.UI
             SetLoading(false);
 
             _emailInput.Select();
+        }
+
+        private void LateUpdate()
+        {
+            var keyboard = Keyboard.current;
+
+            if (_isLoading || keyboard == null)
+            {
+                return;
+            }
+
+            var selected = EventSystem.current?.currentSelectedGameObject;
+            var emailSelected = selected == _emailInput.gameObject;
+            var passwordSelected = selected == _passwordInput.gameObject;
+
+            if (!emailSelected && !passwordSelected)
+            {
+                return;
+            }
+
+            // Handle keypad Enter after the EventSystem has processed the text field's pending input.
+            // The default UI Submit binding covers regular Enter.
+            if (keyboard.numpadEnterKey.wasPressedThisFrame && _lastSubmitFrame != Time.frameCount)
+            {
+                var input = emailSelected ? _emailInput : _passwordInput;
+
+                input.OnSubmit(null);
+            }
+            else if (keyboard.tabKey.wasPressedThisFrame)
+            {
+                var nextInput = emailSelected ? _passwordInput : _emailInput;
+
+                nextInput.Select();
+                nextInput.ActivateInputField();
+            }
         }
 
         public void PrefillDevelopmentCredentials(string email, string password)
@@ -137,7 +175,14 @@ namespace Assets.Scripts.Areas.Shared.UI
 
         private void Submit()
         {
-            if (_isLoading || !TryGetValidatedCredentials(out var email, out var password))
+            if (_isLoading || _lastSubmitFrame == Time.frameCount)
+            {
+                return;
+            }
+
+            _lastSubmitFrame = Time.frameCount;
+
+            if (!TryGetValidatedCredentials(out var email, out var password))
             {
                 return;
             }
@@ -290,13 +335,7 @@ namespace Assets.Scripts.Areas.Shared.UI
             SetFieldError(_passwordError, _passwordBorder, false, _passwordError.text);
         }
 
-        private void HandleEmailSubmitted(string _)
-        {
-            _passwordInput.Select();
-            _passwordInput.ActivateInputField();
-        }
-
-        private void HandlePasswordSubmitted(string _)
+        private void HandleInputSubmitted(string _)
         {
             Submit();
         }
@@ -311,8 +350,8 @@ namespace Assets.Scripts.Areas.Shared.UI
             _emailInput.onDeselect.RemoveListener(HandleEmailDeselected);
             _passwordInput.onSelect.RemoveListener(HandlePasswordSelected);
             _passwordInput.onDeselect.RemoveListener(HandlePasswordDeselected);
-            _emailInput.onSubmit.RemoveListener(HandleEmailSubmitted);
-            _passwordInput.onSubmit.RemoveListener(HandlePasswordSubmitted);
+            _emailInput.onSubmit.RemoveListener(HandleInputSubmitted);
+            _passwordInput.onSubmit.RemoveListener(HandleInputSubmitted);
 
             base.OnDestroy();
         }
