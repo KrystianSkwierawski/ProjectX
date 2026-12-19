@@ -31,6 +31,11 @@
 
 ## Common Workflows
 
+### Blender and 3D assets
+
+- Blender 5.3.1 is installed locally at `C:\Programs\Blender\blender.exe` (`--version` verified 2026-12-19).
+- Use Blender when creating, inspecting, editing or exporting 3D assets for Unity, including meshes, materials, UVs and animations. It also supports automated asset work through its Python API in background mode, for example `& 'C:\Programs\Blender\blender.exe' --background --python <script.py>` in PowerShell.
+
 ### Unity batch startup and licensing
 
 - Verified 2026-10-31: a sandboxed batch launch stopped after `Successfully launched the LicensingClient`, without completing the IPC connection. Retrying in the normal user context outside the sandbox connected successfully and reported `Successfully resolved entitlement details` and `Successfully updated license`. This is a verified launch workaround, not a permanent license/configuration repair; do not diagnose an invalid license from a stalled client launch alone.
